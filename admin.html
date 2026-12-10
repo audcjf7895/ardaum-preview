@@ -145,9 +145,10 @@ const SERVICES=[
 const OPTIONS=[['o1','얼굴 수기관리',10000],['o2','목주름 관리',20000],['o3','브이라인 패치',10000],['o4','코 피지 압출',10000],['o5','트러블 압출',10000],['o6','팩 업그레이드',10000],['o7','크라이오 수분·진정',30000]];
 const OPT=id=>(OPTIONS.find(o=>o[0]===id)||[id,'?',0]);
 // 예약 전 안내 — 공비서 웹 예약은 예약 직전 한 화면에 유의사항·취소 기준을 보여 줬다(12/9 눌러 봄).
-// 문구는 심팀장 「회원권 동의서」(12/4 판)의 예약 조항을 옮긴 초안 — 지각 기준은 동의서 10분 · 컴플레인 대본 15분으로 갈려 있어 아직 안 정함(명철 보고).
+// 문구는 심팀장 「회원권 동의서」(12/4 판)의 예약 조항을 옮긴 초안. 지각은 12/10 심팀장 답 「15분 이상 늦을시 … 마지막 회차는 예외 아닙니다」.
+// 노쇼·당일 취소는 12/10 심팀장 답 「회원권에서 차감 … 고객한테는 자동시스템으로 차감 안내」 — 금액(2만/3만)은 미정이라 고객 문구엔 금액을 안 쓴다.
 // 예약금 조항은 앱 결제를 안 넣어(DEPOSIT=0) 뺐다.
-const POLICY=['예약 변경·취소는 예약 전날 오후 7시까지 연락해 주세요.','당일 변경·취소는 어려워요.','10분 넘게 늦으시면 그날 관리가 어려울 수 있어요.','옵션 관리는 기본 관리와 함께 받으실 수 있어요.','앱에서는 한 분당 예약을 2개까지 미리 잡을 수 있어요. 그다음 예약은 방문하실 때 샵에서 잡아 드려요.'];
+const POLICY=['예약 변경·취소는 예약 전날 오후 7시까지 연락해 주세요.','당일 변경·취소는 어려워요.','15분 이상 늦으시면 그날 관리는 어려워요.','예약 없이 오지 않으시거나 당일 취소하시면 정해진 금액이 회원권에서 자동으로 차감돼요.','옵션 관리는 기본 관리와 함께 받으실 수 있어요.','앱에서는 한 분당 예약을 2개까지 미리 잡을 수 있어요. 그다음 예약은 방문하실 때 샵에서 잡아 드려요.'];
 // 회원권 = 금액권. 심팀장 「회원권 제도」(드라이브 ARDAUM (공유) > 회원권 가격표, 12/9 판 윗부분 6등급).
 // 같은 파일 아래 「2. 기본 회원권 제도」(77만·199만 등)와 VAT 표기는 아직 안 정해져 윗부분을 쓴다. 적립 10%는 결제액의 10%를 적립금으로.
 // 혜택 문구는 원문 그대로(원문은 「첫 방문 혜택」 칸) — 동반 사용·무제한 같은 혜택은 시제품에서 계산하지 않고 보여 주기만 한다.
@@ -159,6 +160,11 @@ const TIERS=[
   {id:'t5',name:'VIP',paid:2000000,mon:18,rate:0.1,perk:'3인 동반 사용 · 압출 무제한 · 얼굴 수기 3회 · 팩 업그레이드'},
   {id:'t6',name:'VVIP',paid:3000000,mon:24,rate:0.1,perk:'가족 동반 사용 · 압출 무제한 · 얼굴 수기 3회 · 브이라인 팩 3회 · 팩 업그레이드'}];
 const TIER=id=>TIERS.find(t=>t.id===id)||{name:'?',perk:''};
+// 회원권 가입 당일 혜택(12/10 심팀장 답 — 원문 「첫 방문 혜택」 칸의 뜻). 등급이 높을수록 적립금이 커짐 · 금액과 부가세 면제 조건(첫 방문만/조건 없이)은 미정
+const JOIN_PERK='가입 당일 · 부가세 없음 · 등급별 적립금 · 사은품 · 동반분 1회 무료 케어 쿠폰';
+// 노쇼·당일 취소 차감액 — 심팀장 「2만 원 or 3만 원 아직 미정」 → 시제품은 2만 원(예시). 회원권에서 차감
+const NOSHOW_FEE=20000;
+function feeFromPass(c,date){const p=(c.passes||[]).filter(x=>passOk(x,date)).sort((a,b)=>(a.exp||'9')<(b.exp||'9')?-1:1)[0];if(!p)return 0;const f=Math.min(NOSHOW_FEE,p.bal);p.bal-=f;return f}
 // 동반 예약(12/10 심팀장 의견 「2인·3인 예약, 동반분 성함도 적을 칸」) — 등급별 동반 인원(혜택 문구의 1인·3인, 「가족」은 예시로 4명)
 const COMP={t3:1,t4:1,t5:3,t6:4};
 const compMax=(c,date)=>Math.max(0,...(c.passes||[]).filter(p=>passOk(p,date)).map(p=>COMP[p.tier]||0));
@@ -335,7 +341,10 @@ function aAddBk(){const n=ui.newbk, v=document.getElementById('nb_v').value, c=d
   if(!freeAt(n.staff,ui.calDate,toMin(n.time),V(v).min)){alert('그 시간에는 관리 시간이 겹치거나 영업시간을 넘어요.');return}
   const b={id:nid('b'),date:ui.calDate,time:n.time,cust:c,svc:v,staff:n.staff,dep,paid:!dep,status:dep?'예약금 대기':'확정',src:document.getElementById('nb_s').value};
   db.bookings.push(b);noti(c,dep?'예약금 안내':'예약 확정',dlabel(b.date)+' '+b.time+' '+V(v).name+(dep?' 예약금 '+won(dep)+'을 결제하면 확정돼요.':' 예약이 확정됐어요.'));ui.newbk=null;ui.sel=b.id;render()}
-function aSet(id,st){const b=db.bookings.find(x=>x.id===id);b.status=st;const c=C(b.cust);if(st==='노쇼')c.noshow=(c.noshow||0)+1;else{c.cancel=(c.cancel||0)+1;noti(b.cust,'예약 취소',dlabel(b.date)+' '+b.time+' 예약이 취소됐어요.')}render()}
+function aSet(id,st){const b=db.bookings.find(x=>x.id===id);b.status=st;const c=C(b.cust);if(st==='노쇼')c.noshow=(c.noshow||0)+1;else{c.cancel=(c.cancel||0)+1;noti(b.cust,'예약 취소',dlabel(b.date)+' '+b.time+' 예약이 취소됐어요.')}
+  // 노쇼·당일 취소는 회원권에서 NOSHOW_FEE 차감(12/10 심팀장 답) — 회원권이 없으면 차감 없음
+  if(st==='노쇼'||b.date===TODAY){const f=feeFromPass(c,b.date);if(f){b.fee=f;noti(b.cust,st==='노쇼'?'노쇼 차감':'당일 취소 차감',dlabel(b.date)+' '+b.time+' 예약 '+(st==='노쇼'?'미방문':'당일 취소')+'으로 회원권에서 '+won(f)+'이 차감됐어요.')}}
+  render()}
 function aDone(id){const b=db.bookings.find(x=>x.id===id), m=document.getElementById('pm').value, c=C(b.cust), s=V(b.svc);
   const tv=id=>{const e=document.getElementById(id);return e?e.value.trim():''}, care=tv('cr_care'), home=tv('cr_home'), inote=tv('cr_in');
   // 회원가는 잔액을 깎기 전에 정한다(잔액이 0이 돼도 이번 방문은 회원가). 회원권이면 회원가+옵션을 잔액에서 깎는다
@@ -390,7 +399,7 @@ function aSale(){
 function aMenu(){
   return '<h2>메뉴·회원권</h2><div class="panel"><table><tr><th>분류</th><th>관리 이름</th><th>시간(분)</th><th>비회원가(원)</th><th>회원가(원)</th><th></th></tr>'+db.services.map((s,i)=>'<tr><td><input value="'+esc(s.cat||'')+'" style="width:60px" onchange="db.services['+i+'].cat=this.value.trim()||\'기타\';save()"></td><td><input value="'+esc(s.name)+'" onchange="db.services['+i+'].name=this.value;save()"></td><td><input type="number" step="30" value="'+s.min+'" style="width:70px" onchange="db.services['+i+'].min=Math.max(30,+this.value||30);save()"></td><td><input type="number" step="1000" value="'+s.price+'" style="width:100px" onchange="db.services['+i+'].price=+this.value||0;save()"></td><td><input type="number" step="1000" value="'+(s.mprice!=null?s.mprice:s.price)+'" style="width:100px" onchange="db.services['+i+'].mprice=+this.value||0;save()"></td><td class="muted">'+(DEPOSIT?(s.price?'예약금 '+won(DEPOSIT):'예약금 없음'):'')+'</td></tr>').join('')+'</table><button class="btn" style="margin-top:8px" onclick="db.services.push({id:nid(\'v\'),cat:\'얼굴\',name:\'새 관리\',min:60,price:0,mprice:0});render()">관리 추가</button>'+
     '<div class="muted" style="margin-top:8px">메뉴 이름·가격은 심팀장 「관리사용 메뉴얼」 초안(12/9 판), 시간은 예시예요. 회원가는 쓸 수 있는 회원권(잔액 있고 기한 안 지남)이 있는 고객에게 적용되고, 회원권으로 결제하면 회원가+옵션만큼 잔액에서 깎여요.</div></div>'+
-    '<div class="panel"><b>회원권 (금액권)</b> <span class="muted">심팀장 「회원권 제도」 12/9 판 · 고객 차트에서 판매</span><table style="margin-top:8px"><tr><th>등급</th><th>금액</th><th>기한</th><th>적립</th><th>혜택</th></tr>'+TIERS.map(t=>'<tr><td>'+esc(t.name)+'</td><td>'+won(t.paid)+'</td><td>'+t.mon+'개월</td><td>'+(t.rate?t.rate*100+'%':'-')+'</td><td style="font-size:12px">'+esc(t.perk||'-')+'</td></tr>').join('')+'</table><div class="muted" style="margin-top:6px">적립금: 네이버 리뷰 1,000P · 포토 리뷰 2,000P · 지인 소개 10,000P(추천인·방문인 모두)</div></div>'+
+    '<div class="panel"><b>회원권 (금액권)</b> <span class="muted">심팀장 「회원권 제도」 12/9 판 · 고객 차트에서 판매</span><table style="margin-top:8px"><tr><th>등급</th><th>금액</th><th>기한</th><th>적립</th><th>혜택</th></tr>'+TIERS.map(t=>'<tr><td>'+esc(t.name)+'</td><td>'+won(t.paid)+'</td><td>'+t.mon+'개월</td><td>'+(t.rate?t.rate*100+'%':'-')+'</td><td style="font-size:12px">'+esc(t.perk||'-')+'</td></tr>').join('')+'</table><div class="muted" style="margin-top:6px">'+esc(JOIN_PERK)+'</div><div class="muted" style="margin-top:6px">노쇼·당일 취소: 회원권에서 '+won(NOSHOW_FEE)+' 차감 · 15분 이상 지각 시 관리 불가</div><div class="muted" style="margin-top:6px">적립금: 네이버 리뷰 1,000P · 포토 리뷰 2,000P · 지인 소개 10,000P(추천인·방문인 모두)</div></div>'+
     '<div class="panel"><b>옵션</b> <span class="muted">기본 관리와 함께만 — 고객 앱에서 관리를 고르면 나와요</span><table style="margin-top:8px"><tr><th>옵션</th><th>가격</th></tr>'+OPTIONS.map(o=>'<tr><td>'+esc(o[1])+'</td><td>'+won(o[2])+'</td></tr>').join('')+'</table></div>';
 }
 function aStaff(){
