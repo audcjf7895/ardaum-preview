@@ -387,6 +387,7 @@ function aAddBk(){const n=ui.newbk, v=document.getElementById('nb_v').value, c=d
 // 12/10 이안: 겹친 예약을 열어도 시간을 옮길 곳이 없었다 → 날짜·시간·관리사를 골라 옮긴다(겹침·영업시간·점심·휴무는 freeAt 이 막음)
 function aMove(id){const b=db.bookings.find(x=>x.id===id), d=document.getElementById('mv_d').value, tm=document.getElementById('mv_t').value, st=document.getElementById('mv_s').value;
   if(!d||!freeAt(st,d,toMin(tm),V(b.svc).min,b.id)){alert('그 시간에는 관리 시간이 겹치거나 영업시간을 넘어요.');return}
+  if(b.guest&&!compMax(C(b.cust),d)){alert('옮길 날에는 동반 사용이 되는 회원권이 없어요(기한 지남 등).');return}   // 12/10 이안: 옮길 때 동반권을 다시 안 봤다
   if(personClash(b.cust,b.guest,d,toMin(tm),V(b.svc).min,b.id)){alert('같은 분이 그 시간에 이미 예약이 있어요.');return}
   const was=dlabel(b.date)+' '+b.time; b.date=d;b.time=tm;b.staff=st; noti(b.cust,'예약 변경',was+' 예약이 '+dlabel(d)+' '+tm+'(으)로 바뀌었어요.'); ui.calDate=d; render()}
 function aSet(id,st){const b=db.bookings.find(x=>x.id===id);
