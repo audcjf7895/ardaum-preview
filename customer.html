@@ -366,8 +366,7 @@ function cBook(me){
       (DEPOSIT?'<div class="li"><span>예약금</span><span>'+(dep?won(dep):'없음')+'</span></div>':'<div class="li"><span>결제</span><span>'+(s.price?won(pr+opSum)+(pr<s.price?' (회원가)':'')+' · 샵에서 결제':'무료')+'</span></div>')+
       (dep?'<div class="muted" style="margin-top:8px">예약금을 결제하면 예약이 자동으로 확정돼요. (시제품 — 실제 결제는 일어나지 않아요)</div>':'')+
       '<div class="policy"><b>예약 전에 확인해 주세요</b><ul>'+POLICY.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></div>'+
-      (full.length?'<div class="dn" style="margin-top:8px">'+full.map(p=>p?esc(p)+' 님':'본인').join(', ')+'은 이미 예약이 '+MAX_AHEAD+'개 잡혀 있어요. 다음 예약은 방문하실 때 샵에서 잡아 드려요.</div>':
-      '<button class="cta" onclick="cBookDone('+(dep?1:0)+')">'+(dep?'예약금 결제하고 예약 확정':'예약하기')+'</button>')+(dep&&!full.length?'<button class="cta line" onclick="cBookDone(0)">예약금은 나중에 결제</button>':'')+'</div>';}
+      '<div id="bk_act">'+bkActHtml(me,dep)+'</div></div>';}
   const mine=db.bookings.filter(b=>b.cust===me.id).sort((a,b)=>(a.date+a.time<b.date+b.time?1:-1));
   h+='<div class="card"><div class="lab">내 예약</div>'+(mine.length?mine.map(b=>'<div class="li"><span><b>'+dlabel(b.date)+' '+b.time+'</b><br>'+esc(V(b.svc).name)+(b.guest?'<br><span class="muted">동반 · '+esc(b.guest)+' 님</span>':'')+'</span><span style="text-align:right"><span class="pill '+stCls(b.status)+'">'+b.status+'</span>'+
     (b.status==='예약금 대기'?'<br><button class="btn" onclick="payDep(\''+b.id+'\')">예약금 결제</button>':'')+
@@ -389,7 +388,12 @@ function bkPeople(){const k=ui.bk, me=C(db.me); if(!compMax(me))return [''];retu
 const bkFull=me=>bkPeople().filter(p=>aheadOf(me.id,p)>=MAX_AHEAD);
 // 성함을 고치는 중에는 다시 그리지 않고(입력 칸 포커스 유지) 확인 칸의 이름만 바로 바꾼다 — 확인 화면과 저장되는 이름이 늘 같게(12/10 이안)
 const bkWhoHtml=()=>bkPeople().map(p=>p?esc(p)+' 님 (동반)':esc(C(db.me).name)+' 님').join('<br>');
-function bkWhoUpd(){const e=document.getElementById('bk_who');if(e)e.innerHTML=bkWhoHtml()}
+// 예약 버튼 / 「이미 2개」 안내 — 성함이 바뀌면 이것도 같이 다시 판단한다(12/10 이안)
+function bkActHtml(me,dep){const full=bkFull(me);
+  return full.length?'<div class="dn" style="margin-top:8px">'+full.map(p=>p?esc(p)+' 님':'본인').join(', ')+'은 이미 예약이 '+MAX_AHEAD+'개 잡혀 있어요. 다음 예약은 방문하실 때 샵에서 잡아 드려요.</div>':
+    '<button class="cta" onclick="cBookDone('+(dep?1:0)+')">'+(dep?'예약금 결제하고 예약 확정':'예약하기')+'</button>'+(dep?'<button class="cta line" onclick="cBookDone(0)">예약금은 나중에 결제</button>':'')}
+function bkWhoUpd(){const e=document.getElementById('bk_who');if(e)e.innerHTML=bkWhoHtml();
+  const a=document.getElementById('bk_act');if(a&&ui.bk.svc){const s=V(ui.bk.svc);a.innerHTML=bkActHtml(C(db.me),s.price?DEPOSIT:0)}}
 // 같은 분이 같은 날 겹치는 시간에 이미 예약이 있으면 막는다(한 사람이 관리사 두 자리를 차지하지 않게, 12/10 이안)
 const bkClash=(cid,p,date,t,len)=>db.bookings.some(b=>b.cust===cid&&(b.guest||'')===p&&b.date===date&&live(b)&&toMin(b.time)<t+len&&t<toMin(b.time)+V(b.svc).min);
 function cBookDone(pay){const k=ui.bk,s=V(k.svc),dep=s.price?DEPOSIT:0, me=C(db.me), ppl=bkPeople();
