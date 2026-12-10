@@ -349,7 +349,7 @@ function cBook(me){
   const cm=compMax(me), g=k.guests=k.guests||[], self=k.self!==false, n=(self?1:0)+g.length;
   if(k.svc&&cm){h+='<div class="card"><div class="lab">받는 분 <span class="muted">(회원권 동반 사용 · 동반 최대 '+cm+'명)</span></div>'+
     '<label class="li" style="cursor:pointer"><span>본인 ('+esc(me.name)+' 님)</span><input type="checkbox" id="bk_self" '+(self?'checked':'')+' onchange="ui.bk.self=this.checked;bkReset()"></label>'+
-    g.map((x,i)=>'<div class="li" style="gap:6px"><input class="bk_guest" placeholder="동반하시는 분 성함" value="'+esc(x)+'" oninput="ui.bk.guests['+i+']=this.value" style="flex:1;padding:8px;border:1px solid #e3d9c8;border-radius:8px"><button class="btn r" onclick="ui.bk.guests.splice('+i+',1);bkReset()">빼기</button></div>').join('')+
+    g.map((x,i)=>'<div class="li" style="gap:6px"><input class="bk_guest" placeholder="동반하시는 분 성함" value="'+esc(x)+'" oninput="ui.bk.guests['+i+']=this.value;bkWhoUpd()" style="flex:1;padding:8px;border:1px solid #e3d9c8;border-radius:8px"><button class="btn r" onclick="ui.bk.guests.splice('+i+',1);bkReset()">빼기</button></div>').join('')+
     (g.length<cm?'<button class="cta line" onclick="ui.bk.guests.push(\'\');bkReset()">+ 동반하시는 분 추가</button>':'')+
     (n?'<div class="muted" style="margin-top:6px">'+n+'명이 같은 시간에 받아요.</div>':'<div class="dn" style="margin-top:6px">받는 분을 한 명 이상 골라 주세요.</div>')+'</div>';}
   if(k.svc&&n){h+='<div class="card"><div class="lab">2. 날짜</div><div class="pick">'+[...Array(10)].map((_,i)=>{const d=fmt(addDays(new Date(),i));return '<button class="'+(k.date===d?'on':'')+'" onclick="bk(\'date\',\''+d+'\')">'+dlabel(d)+'</button>'}).join('')+'</div></div>';}
@@ -360,7 +360,7 @@ function cBook(me){
     h+='<div class="card"><div class="lab">3. 시간</div>'+(slots.length?'<div class="pick">'+slots.map(s=>'<button class="'+(k.time===s[0]?'on':'')+'" onclick="ui.bk.time=\''+s[0]+'\';ui.bk.sid=\''+s[1]+'\';render()">'+s[0]+'</button>').join('')+'</div>':'<div class="muted">이 날은 가능한 시간이 없어요. 다른 날짜를 골라 주세요.</div>')+'</div>';}
   if(k.time&&n){const s=V(k.svc), dep=s.price?DEPOSIT:0, op=(k.opts||[]).map(OPT), opSum=op.reduce((t,o)=>t+o[2],0), pr=priceFor(me,s,k.date), full=bkFull(me);
     h+='<div class="card"><div class="lab">예약 확인</div><div class="li"><span>'+esc(s.name)+'</span><span>'+dlabel(k.date)+' '+k.time+'</span></div>'+
-      (cm?'<div class="li"><span>받는 분</span><span style="text-align:right">'+bkPeople().map(p=>p?esc(p)+' 님 (동반)':esc(me.name)+' 님').join('<br>')+'</span></div>':'')+
+      (cm?'<div class="li"><span>받는 분</span><span id="bk_who" style="text-align:right">'+bkWhoHtml()+'</span></div>':'')+
       (n>1?'<div class="muted">아래 금액은 1인 기준이에요.</div>':'')+
       (op.length?'<div class="li"><span>옵션</span><span>'+op.map(o=>esc(o[1])).join(', ')+'</span></div>':'')+
       (DEPOSIT?'<div class="li"><span>예약금</span><span>'+(dep?won(dep):'없음')+'</span></div>':'<div class="li"><span>결제</span><span>'+(s.price?won(pr+opSum)+(pr<s.price?' (회원가)':'')+' · 샵에서 결제':'무료')+'</span></div>')+
@@ -387,10 +387,16 @@ function bkReset(){delete ui.bk.time;delete ui.bk.sid;render()}
 // 받는 분 목록: '' = 본인, 그 밖 = 동반 성함(동반 사용 회원권이 없으면 본인만)
 function bkPeople(){const k=ui.bk, me=C(db.me); if(!compMax(me))return [''];return (k.self!==false?['']:[]).concat((k.guests||[]).map(x=>String(x).trim()))}
 const bkFull=me=>bkPeople().filter(p=>aheadOf(me.id,p)>=MAX_AHEAD);
+// 성함을 고치는 중에는 다시 그리지 않고(입력 칸 포커스 유지) 확인 칸의 이름만 바로 바꾼다 — 확인 화면과 저장되는 이름이 늘 같게(12/10 이안)
+const bkWhoHtml=()=>bkPeople().map(p=>p?esc(p)+' 님 (동반)':esc(C(db.me).name)+' 님').join('<br>');
+function bkWhoUpd(){const e=document.getElementById('bk_who');if(e)e.innerHTML=bkWhoHtml()}
+// 같은 분이 같은 날 겹치는 시간에 이미 예약이 있으면 막는다(한 사람이 관리사 두 자리를 차지하지 않게, 12/10 이안)
+const bkClash=(cid,p,date,t,len)=>db.bookings.some(b=>b.cust===cid&&(b.guest||'')===p&&b.date===date&&live(b)&&toMin(b.time)<t+len&&t<toMin(b.time)+V(b.svc).min);
 function cBookDone(pay){const k=ui.bk,s=V(k.svc),dep=s.price?DEPOSIT:0, me=C(db.me), ppl=bkPeople();
   if(!ppl.length){alert('받는 분을 한 명 이상 골라 주세요.');return render()}
   const gs=compMax(me)?(k.guests||[]).map(x=>String(x).trim()):[];
   if(gs.some(x=>!x)||new Set(gs).size!==gs.length){alert('동반하시는 분 성함을 모두 적어 주세요(같은 이름은 한 번만).');return render()}
+  if(ppl.some(p=>bkClash(me.id,p,k.date,toMin(k.time),s.min))){alert('같은 시간에 이미 예약이 있는 분이 있어요. 다른 시간을 골라 주세요.');return render()}
   if(bkFull(me).length){alert('이미 예약이 '+MAX_AHEAD+'개 잡혀 있는 분이 있어요. 다음 예약은 방문하실 때 샵에서 잡아 드려요.');return render()}
   // 배정은 「예약하기」를 누른 순간 다시 고른다 — 시간을 고른 뒤 다른 예약이 들어와 그날 건수가 바뀌었을 수 있다
   const st=pickN(k.date,toMin(k.time),s.min,ppl.length); if(!st){alert('방금 다른 예약이 들어왔어요. 시간을 다시 골라 주세요.');delete k.time;return render()} k.sid=st[0].id;
