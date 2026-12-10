@@ -271,7 +271,7 @@ const expTxt=p=>p.exp?' · '+p.exp.slice(2).replace(/-/g,'.')+'까지'+(daysTo(p
 const stCls=s=>s==='확정'?'ok':s==='예약금 대기'?'wait':s==='방문완료'?'done':'bad';
 // ───────── 화면 틀 (고객 앱·관리자 공통)
 function loadDb(){let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}return d&&d.staff?d:null}
-function resetAll(){if(confirm('가짜 데이터를 처음 상태로 되돌릴까요?')){db=seed();save();ui.sel=null;ui.bk={};ui.newbk=null;render()}}
+function resetAll(){if(confirm('가짜 데이터를 처음 상태로 되돌릴까요?')){db=seed();db.v3merged=true;save();ui.sel=null;ui.bk={};ui.newbk=null;render()}}
 function render(){
   document.getElementById('app').innerHTML=(ui.mode==='c'?custApp:adminApp)();
   if(ui.mode==='c')afterCust();
