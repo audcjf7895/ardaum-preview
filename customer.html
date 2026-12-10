@@ -114,7 +114,8 @@ const won=n=>Number(n).toLocaleString('ko-KR')+'원';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DOW=['일','월','화','수','목','금','토'];
 const dlabel=s=>{const d=new Date(s+'T00:00');return (d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+')'};
-const OPEN=600, CLOSE=1200, STEP=30;           // 10:00~20:00, 30분 칸 (예시)
+// 영업시간 — 12/10 심팀장 답 「10시 고객입장 - 7시 마감, 점심시간 12~1시, 일 월 고정 휴무」(휴무는 관리사 근무 요일로)
+const OPEN=600, CLOSE=1140, STEP=30, LUNCH=[720,780];
 const DEPOSIT=0;      // 앱 결제는 일단 안 넣는다(12/9 명철) — 결제는 샵에서. 예약금을 다시 받으려면 금액을 넣는다(예: 20000)
 const AX=[['M','매트','G','글로우'],['C','콤비','B','밸런스'],['S','섬세','T','단단'],['I','인도어','O','아웃도어']];
 // 유분 성향(첫 글자 G=글로우/M=매트) + 지금 수분값을 합친 한 줄 — 수분 경계 38은 2017년형 기준표의 임시값(예시)
@@ -123,13 +124,13 @@ const skinLine=m=>{const oily=m.axes[0]==='G', dry=m.moist<MOIST_LOW;
   return oily?(dry?'겉은 윤기, 속은 건조한 피부':'겉도 속도 촉촉한 피부'):(dry?'겉도 속도 건조한 피부':'겉은 보송, 속은 촉촉한 피부')};
 const COND=[['pig','색소',-1],['wr','주름',-1],['moist','수분',1],['ela','탄력',1]];   // -1: 낮을수록 좋음
 // 메뉴 — 이름·비회원가·회원가는 심팀장 「관리사용 메뉴얼」(드라이브 ARDAUM (공유) > 프로그램 메뉴얼, 12/9 판) 초안. 원본엔 단위가 없어 만원으로 읽음. 시간(분)은 예시.
-// 회원가를 같이 보여 주는 건 공비서 샵 페이지의 「샵 회원가」 표시에서 배움(12/9). 트러블 카밍 회원가는 원본에 「비회원가 7」로 적혀 7만으로 읽음.
+// 회원가를 같이 보여 주는 건 공비서 샵 페이지의 「샵 회원가」 표시에서 배움(12/9). 트러블 카밍은 12/10 심팀장 답 「정상가 12, 회원가 6만원」. 메뉴 가격은 부가세 10% 포함(12/10 심팀장 답).
 const SERVICES=[
   {id:'v1',cat:'얼굴',name:'아쿠아필',min:60,price:60000,mprice:30000},
   {id:'v2',cat:'얼굴',name:'수분 진정 관리',min:60,price:100000,mprice:50000},
   {id:'v3',cat:'얼굴',name:'LDM',min:60,price:150000,mprice:80000},
   {id:'v5',cat:'얼굴',name:'비타민 관리',min:60,price:100000,mprice:50000},
-  {id:'v6',cat:'얼굴',name:'트러블 카밍 케어',min:60,price:120000,mprice:70000},
+  {id:'v6',cat:'얼굴',name:'트러블 카밍 케어',min:60,price:120000,mprice:60000},
   {id:'v14',cat:'얼굴',name:'환생필 (스피큘)',min:60,price:300000,mprice:150000},
   {id:'v7',cat:'얼굴',name:'채움 페이스 케어',min:60,price:100000,mprice:50000},
   {id:'v8',cat:'얼굴',name:'콜라겐 케어',min:60,price:120000,mprice:60000},
@@ -147,7 +148,7 @@ const OPT=id=>(OPTIONS.find(o=>o[0]===id)||[id,'?',0]);
 // 문구는 심팀장 「회원권 동의서」(12/4 판)의 예약 조항을 옮긴 초안. 지각은 12/10 심팀장 답 「15분 이상 늦을시 … 마지막 회차는 예외 아닙니다」.
 // 노쇼·당일 취소는 12/10 심팀장 답 「회원권에서 차감 … 고객한테는 자동시스템으로 차감 안내」 — 금액(2만/3만)은 미정이라 고객 문구엔 금액을 안 쓴다.
 // 예약금 조항은 앱 결제를 안 넣어(DEPOSIT=0) 뺐다.
-const POLICY=['예약 변경·취소는 예약 전날 오후 7시까지 연락해 주세요.','당일 변경·취소는 어려워요.','15분 이상 늦으시면 그날 관리는 어려워요.','예약 없이 오지 않으시거나 당일 취소하시면 정해진 금액이 회원권에서 자동으로 차감돼요.','옵션 관리는 기본 관리와 함께 받으실 수 있어요.','앱에서는 한 분당 예약을 2개까지 미리 잡을 수 있어요. 그다음 예약은 방문하실 때 샵에서 잡아 드려요.'];
+const POLICY=['예약 변경·취소는 예약 전날 오후 7시까지 연락해 주세요.','그 뒤에 변경·취소하시거나 오지 않으시면 이유와 상관없이 회원권에서 노쇼 금액이 자동으로 차감돼요.','15분 이상 늦으시면 그날 관리는 어려워요.','옵션 관리는 기본 관리와 함께 받으실 수 있어요.','앱에서는 한 분당 예약을 2개까지 미리 잡을 수 있어요. 그다음 예약은 방문하실 때 샵에서 잡아 드려요.'];
 // 회원권 = 금액권. 심팀장 「회원권 제도」(드라이브 ARDAUM (공유) > 회원권 가격표, 12/9 판 윗부분 6등급).
 // 같은 파일 아래 「2. 기본 회원권 제도」(77만·199만 등)와 VAT 표기는 아직 안 정해져 윗부분을 쓴다. 적립 10%는 결제액의 10%를 적립금으로.
 // 혜택 문구는 원문 그대로(원문은 「첫 방문 혜택」 칸) — 동반 사용·무제한 같은 혜택은 시제품에서 계산하지 않고 보여 주기만 한다.
@@ -160,9 +161,10 @@ const TIERS=[
   {id:'t6',name:'VVIP',paid:3000000,mon:24,rate:0.1,perk:'가족 동반 사용 · 압출 무제한 · 얼굴 수기 3회 · 브이라인 팩 3회 · 팩 업그레이드'}];
 const TIER=id=>TIERS.find(t=>t.id===id)||{name:'?',perk:''};
 // 회원권 가입 당일 혜택(12/10 심팀장 답 — 원문 「첫 방문 혜택」 칸의 뜻). 등급이 높을수록 적립금이 커짐 · 금액과 부가세 면제 조건(첫 방문만/조건 없이)은 미정
-const JOIN_PERK='가입 당일 · 부가세 없음 · 등급별 적립금 · 사은품 · 동반분 1회 무료 케어 쿠폰';
-// 노쇼·당일 취소 차감액 — 심팀장 「2만 원 or 3만 원 아직 미정」 → 시제품은 2만 원(예시). 회원권에서 차감
-const NOSHOW_FEE=20000;
+// 12/10 심팀장 답: 회원권 가격은 부가세 10% 별도로 표기하고, 등록 때 혜택으로 면제(결제 수단·조건 상관없이). 사은품은 아직 고민 중이라 뺌.
+const JOIN_PERK='가입 당일 · 부가세 10% 면제 · 금액권별 적립금 10% · 동반분 1회 무료 케어 쿠폰';
+// 노쇼·마감 뒤 변경·취소 차감액 — 12/10 심팀장 답 「3만원」, 회원권에서 차감. 마감 = 예약 전날 오후 7시(「그 이후로 연락 주시면 이유 불문하고 노쇼 차감」)
+const NOSHOW_FEE=30000;
 function feeFromPass(c,date){const p=(c.passes||[]).filter(x=>passOk(x,date)).sort((a,b)=>(a.exp||'9')<(b.exp||'9')?-1:1)[0];if(!p)return 0;const f=Math.min(NOSHOW_FEE,p.bal);p.bal-=f;return f}
 // 동반 예약(12/10 심팀장 의견 「2인·3인 예약, 동반분 성함도 적을 칸」) — 등급별 동반 인원(혜택 문구의 1인·3인, 「가족」은 예시로 4명)
 const COMP={t3:1,t4:1,t5:3,t6:4};
@@ -190,7 +192,8 @@ function seed(){
   const d=n=>fmt(addDays(new Date(),n));
   const db={me:'c1',seq:100,
     // 직급은 주환이형 11/27 단톡 「현장 직급 체계」(센터장·케어실장·케어사). 이름은 가짜.
-    staff:[{id:'s1',name:'정하윤',role:'센터장',days:[1,2,3,4,5,6]},{id:'s2',name:'박서연',role:'케어실장',days:[2,3,4,5,6]},{id:'s3',name:'이도현',role:'케어사',days:[1,2,4,5,6,0]}],
+    // 12/10 심팀장 답: 초반엔 관리사 2명, 관리는 화~토 → 한 타임에 2명까지
+    staff:[{id:'s1',name:'정하윤',role:'센터장',days:[2,3,4,5,6]},{id:'s2',name:'박서연',role:'케어실장',days:[2,3,4,5,6]}],
     services:SERVICES.map(s=>({...s})),
     customers:[
       {id:'c1',name:'김아름',phone:'010-0000-1001',birth:'1992-09-14',memo:'향이 강한 제품 싫어함',noshow:0,cancel:1,consent:fmt(addDays(new Date(),-140)),passes:[{tier:'t3',name:'시그니처',paid:1000000,bal:640000,buy:d(-340),exp:d(25)}],points:100000},
@@ -202,11 +205,11 @@ function seed(){
       {id:'b1',date:d(0),time:'10:30',cust:'c2',svc:'v2',staff:'s1',status:'확정',dep:DEPOSIT,paid:true,src:'네이버'},
       {id:'b2',date:d(0),time:'13:00',cust:'c1',svc:'v1',staff:'s2',status:'확정',dep:DEPOSIT,paid:true,src:'앱'},
       {id:'b3',date:d(0),time:'15:00',cust:'c5',svc:'v4',staff:'s1',status:'확정',dep:0,paid:true,src:'전화'},
-      {id:'b4',date:d(0),time:'16:00',cust:'c4',svc:'v3',staff:'s3',status:DEPOSIT?'예약금 대기':'확정',dep:DEPOSIT,paid:!DEPOSIT,src:'앱'},
+      {id:'b4',date:d(0),time:'16:00',cust:'c4',svc:'v3',staff:'s2',status:DEPOSIT?'예약금 대기':'확정',dep:DEPOSIT,paid:!DEPOSIT,src:'앱'},
       {id:'b5',date:d(1),time:'11:00',cust:'c3',svc:'v2',staff:'s2',status:'확정',dep:DEPOSIT,paid:true,src:'네이버'}],
     sales:[],measures:[],notis:[]};
   // 지난 30일 매출 (정해진 순서로 만든 예시)
-  const cs=['c1','c2','c3','c4'],sv=['v1','v2','v3'],st=['s1','s2','s3'],pm=['카드','현금','회원권','네이버페이'];
+  const cs=['c1','c2','c3','c4'],sv=['v1','v2','v3'],st=['s1','s2'],pm=['카드','현금','회원권','네이버페이'];
   for(let i=30;i>=1;i--){const n=(i*7)%4; for(let k=0;k<n;k++){const j=i+k*3; const s=db.services.find(x=>x.id===sv[j%3]);
     const cu=db.customers.find(c=>c.id===cs[j%4]), useP=pm[j%4]==='회원권'&&isMember(cu,d(-i)), pr=priceFor(cu,s,d(-i));
     db.sales.push({id:'x'+i+'_'+k,date:d(-i),cust:cu.id,svc:s.id,staff:st[(j+k)%3],amt:useP?0:pr,used:useP?pr:0,method:useP?'회원권':'카드'});}}
@@ -276,6 +279,7 @@ function noti(cust,kind,text){const n=new Date();db.notis.unshift({ts:fmt(n)+' '
 function freeAt(staff,date,start,len,skip){
   if(!S(staff).days.includes(new Date(date+'T00:00').getDay()))return false;
   if(start<OPEN||start+len>CLOSE)return false;
+  if(start<LUNCH[1]&&start+len>LUNCH[0])return false;   // 점심시간
   return !db.bookings.some(b=>b.id!==skip&&b.staff===staff&&b.date===date&&live(b)&&toMin(b.time)<start+len&&start<toMin(b.time)+V(b.svc).min);
 }
 // 회원권 기한 표시(기한이 지난 회원권은 passOk 에서 막힌다)
