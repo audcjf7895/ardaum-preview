@@ -341,7 +341,10 @@ function aAddBk(){const n=ui.newbk, v=document.getElementById('nb_v').value, c=d
   if(!freeAt(n.staff,ui.calDate,toMin(n.time),V(v).min)){alert('그 시간에는 관리 시간이 겹치거나 영업시간을 넘어요.');return}
   const b={id:nid('b'),date:ui.calDate,time:n.time,cust:c,svc:v,staff:n.staff,dep,paid:!dep,status:dep?'예약금 대기':'확정',src:document.getElementById('nb_s').value};
   db.bookings.push(b);noti(c,dep?'예약금 안내':'예약 확정',dlabel(b.date)+' '+b.time+' '+V(v).name+(dep?' 예약금 '+won(dep)+'을 결제하면 확정돼요.':' 예약이 확정됐어요.'));ui.newbk=null;ui.sel=b.id;render()}
-function aSet(id,st){const b=db.bookings.find(x=>x.id===id);b.status=st;const c=C(b.cust);if(st==='노쇼')c.noshow=(c.noshow||0)+1;else{c.cancel=(c.cancel||0)+1;noti(b.cust,'예약 취소',dlabel(b.date)+' '+b.time+' 예약이 취소됐어요.')}
+function aSet(id,st){const b=db.bookings.find(x=>x.id===id);
+  // 시작 시각 전에는 노쇼로 처리하지 않는다(12/10 이안 — 안 지난 예약에서 차감되던 것)
+  if(st==='노쇼'&&new Date(b.date+'T'+b.time)>new Date()){alert('예약 시각이 지나야 노쇼로 처리할 수 있어요.');return}
+  b.status=st;const c=C(b.cust);if(st==='노쇼')c.noshow=(c.noshow||0)+1;else{c.cancel=(c.cancel||0)+1;noti(b.cust,'예약 취소',dlabel(b.date)+' '+b.time+' 예약이 취소됐어요.')}
   // 노쇼·당일 취소는 회원권에서 NOSHOW_FEE 차감(12/10 심팀장 답) — 회원권이 없으면 차감 없음
   if(st==='노쇼'||b.date===TODAY){const f=feeFromPass(c,b.date);if(f){b.fee=f;noti(b.cust,st==='노쇼'?'노쇼 차감':'당일 취소 차감',dlabel(b.date)+' '+b.time+' 예약 '+(st==='노쇼'?'미방문':'당일 취소')+'으로 회원권에서 '+won(f)+'이 차감됐어요.')}}
   render()}
