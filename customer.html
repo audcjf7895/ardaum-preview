@@ -459,9 +459,11 @@ function bkWhoUpd(){const e=document.getElementById('bk_who');if(e)e.innerHTML=b
   const a=document.getElementById('bk_act');if(a&&ui.bk.svc){const s=V(ui.bk.svc);a.innerHTML=bkActHtml(C(db.me),s.price?DEPOSIT:0)}}
 // 같은 분이 같은 날 겹치는 시간에 이미 예약이 있으면 막는다(한 사람이 관리사 두 자리를 차지하지 않게, 12/10 이안)
 const bkClash=(cid,p,date,t,len)=>personClash(cid,p,date,t,len);
-function cBookDone(pay){const k=ui.bk,s=V(k.svc),dep=s.price?DEPOSIT:0, me=C(db.me), ppl=bkPeople();
+// 12/10 이안: 확인 화면을 띄운 채 자정을 넘겨 누르면 어제 날짜로 회원권을 판정했다 → 누르는 순간 오늘을 다시 재고, 동반은 예약 날짜 기준으로 회원권을 본다
+function cBookDone(pay){TODAY=fmt(new Date());const k=ui.bk,s=V(k.svc),dep=s.price?DEPOSIT:0, me=C(db.me), ppl=bkPeople();
   if(!ppl.length){alert('받는 분을 한 명 이상 골라 주세요.');return render()}
-  const gs=compMax(me)?(k.guests||[]).map(x=>String(x).trim()):[];
+  const gs=(k.guests||[]).map(x=>String(x).trim());   // 동반권이 그사이 끝났어도 적어 둔 동반분을 조용히 빼지 않는다 — 아래에서 막고 알린다
+  if(gs.length&&!compMax(me,k.date)){alert('예약하신 날에는 동반 사용이 되는 회원권이 없어요(기한 지남 등). 샵에 문의해 주세요.');return render()}
   if(gs.some(x=>!x)||new Set(gs).size!==gs.length){alert('동반하시는 분 성함을 모두 적어 주세요(같은 이름은 한 번만).');return render()}
   if(ppl.some(p=>bkClash(me.id,p,k.date,toMin(k.time),s.min))){alert('같은 시간에 이미 예약이 있는 분이 있어요. 다른 시간을 골라 주세요.');return render()}
   if(bkFull(me).length){alert('이미 예약이 '+MAX_AHEAD+'개 잡혀 있는 분이 있어요. 다음 예약은 방문하실 때 샵에서 잡아 드려요.');return render()}
