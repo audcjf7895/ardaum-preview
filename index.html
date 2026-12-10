@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko"><head><meta name="robots" content="noindex, nofollow"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>아르다움 앱 시제품</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9e2d6;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#3a322a;font-size:14px}
+button,select,input,textarea{font-family:inherit;font-size:13px}
+.bar{position:sticky;top:0;z-index:9;background:#2e2823;color:#f4ead9;display:flex;gap:8px;align-items:center;padding:8px 12px;flex-wrap:wrap}
+.bar .logo{letter-spacing:5px;color:#f0c98a;margin-right:8px}
+.bar button{background:#3b342d;color:#f4ead9;border:0;border-radius:18px;padding:6px 14px;cursor:pointer}
+.bar button.on{background:#8a6a3a;color:#fff}
+.bar .sp{flex:1}
+.bar select{-webkit-appearance:none;appearance:none;background:#3b342d;color:#f4ead9;border:0;border-radius:8px;padding:7px 12px}
+.bar .tag{font-size:11px;color:#b9ab95}
+/* 고객 앱 */
+.phone{width:390px;max-width:100%;min-height:calc(100vh - 44px);margin:0 auto;background:#fbf6ee;padding:18px 16px 84px;position:relative}
+.top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+.logo2{letter-spacing:5px;font-size:17px;color:#8a6a3a}
+.name{font-size:13px;color:#7a6e60}
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 5px rgba(90,70,40,.10)}
+.lab{font-size:12px;color:#8b7f70;margin-bottom:6px}
+.type{font-size:44px;letter-spacing:8px;font-weight:700;color:#8a6a3a;line-height:1.1}
+.axes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.ax{background:#f6efe3;border-radius:10px;padding:8px 10px;font-size:12px;color:#6b5f52}
+.ax b{color:#3a322a;font-size:13px}
+.up{color:#3f8a55}.dn{color:#a4553f}
+.dark{background:#2e2823;color:#f4ead9}.dark .lab{color:#b9ab95}
+.clock{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.clock small{font-size:14px;font-weight:400;color:#b9ab95}
+.tick{font-size:12px;color:#e5a07f;margin-top:4px}
+.row{display:flex;gap:10px;margin-top:14px}
+.box{flex:1;background:#3b342d;border-radius:12px;padding:10px}
+.box .n{font-size:26px;font-weight:700;color:#f0c98a}.box .n.g{color:#9fd6a8}
+.box .d{font-size:11px;color:#b9ab95;margin-top:2px}
+svg{width:100%;height:auto;display:block}
+.cta{display:block;width:100%;text-align:center;background:#8a6a3a;color:#fff;border:0;border-radius:12px;padding:13px;font-size:15px;margin-top:8px;cursor:pointer}
+.cta.line{background:#fff;color:#8a6a3a;border:1px solid #8a6a3a}
+.cta.red{background:#fff;color:#a4553f;border:1px solid #e3b9ad;font-size:13px;padding:9px}
+.note{font-size:11px;color:#9a8e7e;margin-top:12px;line-height:1.5}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:390px;max-width:100%;background:#fff;border-top:1px solid #e3d9c8;display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;background:none;border:0;min-height:48px;padding:14px 0 16px;color:#9a8e7e;cursor:pointer;font-size:12px}
+.tabs button.on{color:#8a6a3a;font-weight:700}
+.pick{display:flex;flex-wrap:wrap;gap:6px}
+.pick button{background:#f6efe3;border:1px solid transparent;border-radius:10px;padding:8px 11px;cursor:pointer;color:#3a322a}
+.pick button.on{background:#8a6a3a;color:#fff}
+.li{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #f0e8da;font-size:13px}
+.li:last-child{border-bottom:0}
+.li>.pill{align-self:center}
+.pill{display:inline-block;font-size:11px;border-radius:20px;padding:2px 9px;background:#f6efe3;color:#6b5f52;white-space:nowrap}
+.pill.ok{background:#dff0e2;color:#2f7044}.pill.wait{background:#fbecc9;color:#8a6410}.pill.bad{background:#f9e3dc;color:#a4553f}.pill.done{background:#e4e4e4;color:#555}
+/* 관리자 */
+.admin{display:flex;min-height:calc(100vh - 44px)}
+.side{width:150px;background:#fbf6ee;border-right:1px solid #e3d9c8;padding:10px 8px;flex:none}
+.side button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:10px;cursor:pointer;color:#6b5f52;margin-bottom:2px}
+.side button.on{background:#8a6a3a;color:#fff}
+.main{flex:1;padding:16px;min-width:0}
+.main h2{margin:0 0 12px;font-size:18px;color:#5b4627}
+.panel{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(90,70,40,.10)}
+.grid2{display:grid;grid-template-columns:1fr 340px;gap:12px;align-items:start}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #eee4d3;padding:5px 7px;font-size:12px;text-align:left;vertical-align:top}
+th{background:#f6efe3;font-weight:600}
+td.t{width:52px;color:#9a8e7e;white-space:nowrap}
+td.free{cursor:pointer}td.free:hover{background:#fbf3e3}
+td.off{background:#f3f0ea}
+td.bk{cursor:pointer;border-left:4px solid #8a6a3a;background:#fbf3e3}
+td.bk.s-wait{border-left-color:#d9a520;background:#fdf6e0}
+td.bk.s-done{border-left-color:#999;background:#f1f1f1}
+td.bk.s-bad{border-left-color:#c46a52;background:#fbeae5;text-decoration:line-through}
+.btn{background:#8a6a3a;color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;margin:2px 2px 2px 0}
+.btn.g{background:#f6efe3;color:#3a322a}.btn.r{background:#f9e3dc;color:#a4553f}
+.f{display:grid;grid-template-columns:90px 1fr;gap:6px 8px;align-items:center;margin-bottom:8px}
+.f input,.f select,.f textarea{width:100%;padding:6px;border:1px solid #e3d9c8;border-radius:6px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.kpi div{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 4px rgba(90,70,40,.10)}
+.kpi b{display:block;font-size:20px;color:#5b4627;margin-top:4px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px}
+.bars div{flex:1;background:#c9a56a;border-radius:4px 4px 0 0;position:relative;min-height:2px}
+.bars span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:10px;color:#9a8e7e}
+.day{display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:#eee;color:#999;cursor:pointer;margin-right:2px;font-size:12px}
+.day.on{background:#8a6a3a;color:#fff}
+.muted{color:#9a8e7e;font-size:12px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}.kpi{grid-template-columns:1fr 1fr}.side{width:100%;display:flex;overflow:auto;border-right:0;border-bottom:1px solid #e3d9c8}.side button{white-space:nowrap;width:auto}.admin{flex-direction:column}}
+.bar a{color:#f0c98a;font-size:12px;text-decoration:none;border:1px solid #6b5a3f;border-radius:18px;padding:5px 12px}
+
+/* 12/9 공비서에서 배운 것: 분류 탭 · 회원가 · 예약 전 안내 · 관리 기록 */
+.seg{display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid #eee4d3}
+.seg button{background:none;border:none;border-bottom:2px solid transparent;padding:6px 12px;cursor:pointer;color:#6b5f52;font-size:14px}
+.seg button.on{border-bottom-color:#8a6a3a;color:#3a322a;font-weight:700}
+.pick button .mp{font-size:11px;color:#8a6a3a;font-weight:700}
+.pick button.on .mp{color:#fff}
+.policy{background:#f6efe3;border-radius:10px;padding:10px 12px;margin:10px 0 4px;font-size:12px;line-height:1.6;color:#3a322a}
+.policy ul{margin:4px 0 0;padding-left:18px}
+.note2{font-size:12px;color:#6b5f52;line-height:1.5}</style></head><body>
+<div class="phone" style="min-height:100vh;padding-top:60px">
+<div class="logo2" style="font-size:24px;text-align:center;margin-bottom:28px">ARDAUM</div>
+<div class="card"><div class="lab">고객이 쓰는 화면</div><a class="cta" style="text-decoration:none" href="customer.html">고객 앱</a></div>
+<div class="card"><div class="lab">샵에서 쓰는 화면</div><a class="cta line" style="text-decoration:none" href="admin.html">관리자</a></div>
+<div class="note">시제품 — 가짜 데이터입니다. 두 화면은 같은 기기의 같은 브라우저에서 열었을 때만 서로의 변경이 보입니다.</div>
+</div>
+</body></html>
