@@ -125,7 +125,7 @@ const KEY='ardaum_proto_v4';   // 12/10 회원권을 금액권으로 바꿔 v4 �
 const pad=n=>String(n).padStart(2,'0');
 const fmt=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
-const TODAY=fmt(new Date());
+let TODAY=fmt(new Date());   // 12/10 이안: 앱을 연 날로 고정돼 자정을 넘기면 지난 예약이 한도·목록에 남았다 → render 때마다 다시 잼
 const toMin=t=>{const[a,b]=t.split(':');return a*60+ +b};
 const toTime=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const won=n=>Number(n).toLocaleString('ko-KR')+'원';
@@ -318,7 +318,7 @@ const stCls=s=>s==='확정'?'ok':s==='예약금 대기'?'wait':s==='방문완료
 // ───────── 화면 틀 (고객 앱·관리자 공통)
 function loadDb(){let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}return d&&d.staff?d:null}
 function resetAll(){if(confirm('가짜 데이터를 처음 상태로 되돌릴까요?')){db=seed();db.v3merged=true;save();ui.sel=null;ui.bk={};ui.newbk=null;render()}}
-function render(){
+function render(){TODAY=fmt(new Date());
   document.getElementById('app').innerHTML=(ui.mode==='c'?custApp:adminApp)();
   if(ui.mode==='c')afterCust();
   save();
