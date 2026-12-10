@@ -285,6 +285,8 @@ const S=id=>db.staff.find(x=>x.id===id)||{name:'?',days:[]};
 const nid=p=>p+(++db.seq);
 const live=b=>b.status!=='취소'&&b.status!=='노쇼';
 function noti(cust,kind,text){const n=new Date();db.notis.unshift({ts:fmt(n)+' '+pad(n.getHours())+':'+pad(n.getMinutes()),cust,kind,text})}
+// 같은 분(본인·동반 성함별)이 같은 시간에 이미 예약이 있나 — 고객 앱·관리자 둘 다 쓴다(12/10 이안: 관리자 옮기기에서 같은 분이 두 자리를 차지)
+const personClash=(cid,guest,date,t,len,skip)=>db.bookings.some(b=>b.id!==skip&&b.cust===cid&&(b.guest||'')===(guest||'')&&b.date===date&&live(b)&&toMin(b.time)<t+len&&t<toMin(b.time)+V(b.svc).min);
 function freeAt(staff,date,start,len,skip){
   if(!S(staff).days.includes(new Date(date+'T00:00').getDay()))return false;
   if(start<OPEN||start+len>CLOSE)return false;
@@ -414,7 +416,7 @@ function bkActHtml(me,dep){const full=bkFull(me);
 function bkWhoUpd(){const e=document.getElementById('bk_who');if(e)e.innerHTML=bkWhoHtml();
   const a=document.getElementById('bk_act');if(a&&ui.bk.svc){const s=V(ui.bk.svc);a.innerHTML=bkActHtml(C(db.me),s.price?DEPOSIT:0)}}
 // 같은 분이 같은 날 겹치는 시간에 이미 예약이 있으면 막는다(한 사람이 관리사 두 자리를 차지하지 않게, 12/10 이안)
-const bkClash=(cid,p,date,t,len)=>db.bookings.some(b=>b.cust===cid&&(b.guest||'')===p&&b.date===date&&live(b)&&toMin(b.time)<t+len&&t<toMin(b.time)+V(b.svc).min);
+const bkClash=(cid,p,date,t,len)=>personClash(cid,p,date,t,len);
 function cBookDone(pay){const k=ui.bk,s=V(k.svc),dep=s.price?DEPOSIT:0, me=C(db.me), ppl=bkPeople();
   if(!ppl.length){alert('받는 분을 한 명 이상 골라 주세요.');return render()}
   const gs=compMax(me)?(k.guests||[]).map(x=>String(x).trim()):[];
