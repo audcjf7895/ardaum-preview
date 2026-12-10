@@ -161,8 +161,9 @@ const TIERS=[
   {id:'t6',name:'VVIP',paid:3000000,mon:24,rate:0.1,perk:'가족 동반 사용 · 압출 무제한 · 얼굴 수기 3회 · 브이라인 팩 3회 · 팩 업그레이드'}];
 const TIER=id=>TIERS.find(t=>t.id===id)||{name:'?',perk:''};
 // 회원권 가입 당일 혜택(12/10 심팀장 답 — 원문 「첫 방문 혜택」 칸의 뜻). 등급이 높을수록 적립금이 커짐 · 금액과 부가세 면제 조건(첫 방문만/조건 없이)은 미정
-// 12/10 심팀장 답: 회원권 가격은 부가세 10% 별도로 표기하고, 등록 때 혜택으로 면제(결제 수단·조건 상관없이). 사은품은 아직 고민 중이라 뺌.
-const JOIN_PERK='가입 당일 · 부가세 10% 면제 · 금액권별 적립금 10% · 동반분 1회 무료 케어 쿠폰';
+// 12/10 심팀장 답은 「회원권 가격에 부가세 10% 붙는다고 표기하고 등록 때 혜택으로 면제」. 미용업은 부가세 포함 최종지급요금표 게시 의무
+// (공중위생관리법 시행규칙 별표4 4호 사목, 12/10 원문 확인 · 이안 지적)라 앱은 결제액(최종가)만 보여 주고 혜택은 「10% 할인」으로 쓴다 — 명철 보고. 사은품은 고민 중이라 뺌.
+const JOIN_PERK='가입 당일 · 등록 혜택 10% 할인 · 금액권별 적립금 10% · 동반분 1회 무료 케어 쿠폰';
 // 노쇼·마감 뒤 변경·취소 차감액 — 12/10 심팀장 답 「3만원」, 회원권에서 차감. 마감 = 예약 전날 오후 7시(「그 이후로 연락 주시면 이유 불문하고 노쇼 차감」)
 const NOSHOW_FEE=30000;
 function feeFromPass(c,date){const p=(c.passes||[]).filter(x=>passOk(x,date)).sort((a,b)=>(a.exp||'9')<(b.exp||'9')?-1:1)[0];if(!p)return 0;const f=Math.min(NOSHOW_FEE,p.bal);p.bal-=f;return f}
@@ -188,12 +189,13 @@ const cancelOk=b=>{const d=addDays(new Date(b.date+'T00:00'),-1);d.setHours(19,0
 const priceFor=(c,s,date)=>isMember(c,date)?(s.mprice!=null?s.mprice:s.price):s.price;
 
 // ───────── 가짜 데이터
+// 12/10 심팀장 답: 초반엔 관리사 2명, 관리는 화~토 → 한 타임에 2명까지. 직급은 주환이형 11/27 단톡, 이름은 가짜.
+const STAFF=[{id:'s1',name:'정하윤',role:'센터장',days:[2,3,4,5,6]},{id:'s2',name:'박서연',role:'케어실장',days:[2,3,4,5,6]}];
 function seed(){
   const d=n=>fmt(addDays(new Date(),n));
   const db={me:'c1',seq:100,
     // 직급은 주환이형 11/27 단톡 「현장 직급 체계」(센터장·케어실장·케어사). 이름은 가짜.
-    // 12/10 심팀장 답: 초반엔 관리사 2명, 관리는 화~토 → 한 타임에 2명까지
-    staff:[{id:'s1',name:'정하윤',role:'센터장',days:[2,3,4,5,6]},{id:'s2',name:'박서연',role:'케어실장',days:[2,3,4,5,6]}],
+        staff:STAFF.map(s=>({...s,days:[...s.days]})),
     services:SERVICES.map(s=>({...s})),
     customers:[
       {id:'c1',name:'김아름',phone:'010-0000-1001',birth:'1992-09-14',memo:'향이 강한 제품 싫어함',noshow:0,cancel:1,consent:fmt(addDays(new Date(),-140)),passes:[{tier:'t3',name:'시그니처',paid:1000000,bal:640000,buy:d(-340),exp:d(25)}],points:100000},
@@ -212,7 +214,7 @@ function seed(){
   const cs=['c1','c2','c3','c4'],sv=['v1','v2','v3'],st=['s1','s2'],pm=['카드','현금','회원권','네이버페이'];
   for(let i=30;i>=1;i--){const n=(i*7)%4; for(let k=0;k<n;k++){const j=i+k*3; const s=db.services.find(x=>x.id===sv[j%3]);
     const cu=db.customers.find(c=>c.id===cs[j%4]), useP=pm[j%4]==='회원권'&&isMember(cu,d(-i)), pr=priceFor(cu,s,d(-i));
-    db.sales.push({id:'x'+i+'_'+k,date:d(-i),cust:cu.id,svc:s.id,staff:st[(j+k)%3],amt:useP?0:pr,used:useP?pr:0,method:useP?'회원권':'카드'});}}
+    db.sales.push({id:'x'+i+'_'+k,date:d(-i),cust:cu.id,svc:s.id,staff:st[(j+k)%st.length],amt:useP?0:pr,used:useP?pr:0,method:useP?'회원권':'카드'});}}
   // 김아름 측정 기록 (예시 수치)
   [[-140,33.5,5.8,1.4,29,50],[-110,32.8,5.6,1.4,30,51],[-80,32.3,5.4,1.3,31,52],[-50,31.8,5.2,1.3,31,52],[-23,31.4,4.6,1.3,36,55]].forEach(r=>
     db.measures.push({cust:'c1',date:d(r[0]),axes:'MCSI',age:r[1],pig:r[2],wr:r[3],moist:r[4],ela:r[5]}));
@@ -255,7 +257,13 @@ let db; try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(db&&db.staff)
 db.v3merged=true;
 // 앱 결제를 끈 상태(DEPOSIT=0)면 브라우저에 남아 있던 옛 「예약금 대기」 예약도 확정으로 바꾼다 — 다른 기록은 그대로 둔다
 // 이미 결제된 예약금 기록(dep·paid)은 건드리지 않는다. 보낸 알림도 지우지 않고, 확정 알림을 새로 남긴다.
-function tidy(d){if(DEPOSIT)return d; const n=new Date(), ts=fmt(n)+' '+pad(n.getHours())+':'+pad(n.getMinutes());
+// 12/10 이안: 옛 저장분엔 관리사 3명이 남아 한 타임 3자리가 열렸다 → 관리사는 늘 지금 판(STAFF)으로 맞추고,
+// 없어진 관리사에게 잡힌 남은 예약은 같은 시간이 빈 관리사로 옮긴다(둘 다 차 있으면 첫 관리사에 두고 관리자 달력에서 보이게)
+function fixStaff(d){const ids=STAFF.map(s=>s.id); d.staff=STAFF.map(s=>({...s,days:[...s.days]}));
+  (d.bookings||[]).forEach(b=>{if(ids.includes(b.staff))return; const st=toMin(b.time),ln=((d.services||[]).find(v=>v.id===b.svc)||{min:60}).min;
+    const ok=ids.find(sid=>!(d.bookings||[]).some(x=>x!==b&&x.staff===sid&&x.date===b.date&&x.status!=='취소'&&x.status!=='노쇼'&&toMin(x.time)<st+ln&&st<toMin(x.time)+((d.services||[]).find(v=>v.id===x.svc)||{min:60}).min));
+    b.staff=ok||ids[0]}); return d}
+function tidy(d){fixStaff(d); if(DEPOSIT)return d; const n=new Date(), ts=fmt(n)+' '+pad(n.getHours())+':'+pad(n.getMinutes());
   d.bookings.forEach(b=>{if(b.status!=='예약금 대기')return; b.status='확정';b.paid=true;b.dep=0;
     (d.notis=d.notis||[]).unshift({ts,cust:b.cust,kind:'예약 확정',text:dlabel(b.date)+' '+b.time+' 예약이 확정됐어요. 예약금은 받지 않아요.'})});
   // 앞선 판이 알림 없이 확정으로만 바꿔 둔 예약: 「예약금 안내」는 있는데 같은 예약의 「예약 확정」 알림이 없으면 채운다
