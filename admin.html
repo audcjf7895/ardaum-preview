@@ -147,7 +147,7 @@ const OPT=id=>(OPTIONS.find(o=>o[0]===id)||[id,'?',0]);
 // 예약 전 안내 — 공비서 웹 예약은 예약 직전 한 화면에 유의사항·취소 기준을 보여 줬다(12/9 눌러 봄).
 // 문구는 심팀장 「회원권 동의서」(12/4 판)의 예약 조항을 옮긴 초안 — 지각 기준은 동의서 10분 · 컴플레인 대본 15분으로 갈려 있어 아직 안 정함(명철 보고).
 // 예약금 조항은 앱 결제를 안 넣어(DEPOSIT=0) 뺐다.
-const POLICY=['예약 변경·취소는 예약 전날 오후 7시까지 연락해 주세요.','당일 변경·취소는 어려워요.','10분 넘게 늦으시면 그날 관리가 어려울 수 있어요.','옵션 관리는 기본 관리와 함께 받으실 수 있어요.'];
+const POLICY=['예약 변경·취소는 예약 전날 오후 7시까지 연락해 주세요.','당일 변경·취소는 어려워요.','10분 넘게 늦으시면 그날 관리가 어려울 수 있어요.','옵션 관리는 기본 관리와 함께 받으실 수 있어요.','앱에서는 한 분당 예약을 2개까지 미리 잡을 수 있어요. 그다음 예약은 방문하실 때 샵에서 잡아 드려요.'];
 // 회원권 = 금액권. 심팀장 「회원권 제도」(드라이브 ARDAUM (공유) > 회원권 가격표, 12/9 판 윗부분 6등급).
 // 같은 파일 아래 「2. 기본 회원권 제도」(77만·199만 등)와 VAT 표기는 아직 안 정해져 윗부분을 쓴다. 적립 10%는 결제액의 10%를 적립금으로.
 // 혜택 문구는 원문 그대로(원문은 「첫 방문 혜택」 칸) — 동반 사용·무제한 같은 혜택은 시제품에서 계산하지 않고 보여 주기만 한다.
@@ -159,6 +159,13 @@ const TIERS=[
   {id:'t5',name:'VIP',paid:2000000,mon:18,rate:0.1,perk:'3인 동반 사용 · 압출 무제한 · 얼굴 수기 3회 · 팩 업그레이드'},
   {id:'t6',name:'VVIP',paid:3000000,mon:24,rate:0.1,perk:'가족 동반 사용 · 압출 무제한 · 얼굴 수기 3회 · 브이라인 팩 3회 · 팩 업그레이드'}];
 const TIER=id=>TIERS.find(t=>t.id===id)||{name:'?',perk:''};
+// 동반 예약(12/10 심팀장 의견 「2인·3인 예약, 동반분 성함도 적을 칸」) — 등급별 동반 인원(혜택 문구의 1인·3인, 「가족」은 예시로 4명)
+const COMP={t3:1,t4:1,t5:3,t6:4};
+const compMax=(c,date)=>Math.max(0,...(c.passes||[]).filter(p=>passOk(p,date)).map(p=>COMP[p.tier]||0));
+// 한 분이 앱에서 미리 잡아 둘 수 있는 예약 수(12/10 심팀장 「2주 연속 예약까지만 … 같은 시간 독점 컴플레인 방지」) — 샵(관리자)에서 잡는 예약은 제한 없음
+const MAX_AHEAD=2;
+const who=b=>C(b.cust).name+(b.guest?' 동반 · '+b.guest:'');
+const aheadOf=(cid,guest)=>db.bookings.filter(b=>b.cust===cid&&(b.guest||'')===(guest||'')&&live(b)&&b.status!=='방문완료'&&b.date>=TODAY).length;
 // 적립(같은 파일): 네이버 리뷰 1,000P · 포토 리뷰 2,000P · 지인 소개 10,000P(추천인·방문인 모두)
 const PTS=[['리뷰',1000],['포토 리뷰',2000],['지인 소개',10000]];
 // 회원가는 쓸 수 있는 회원권이 있는 고객에게 적용 — 관리를 받으면 회원가(+옵션)만큼 잔액에서 깎는다
@@ -304,7 +311,7 @@ function aCal(){
     db.staff.forEach(s=>{ if(skip[s.id]>0){skip[s.id]--;return}
       const b=bs.filter(x=>x.staff===s.id&&toMin(x.time)===t).sort((a,c)=>live(c)-live(a))[0];
       if(b&&(live(b)||!bs.some(x=>x.staff===s.id&&live(x)&&toMin(x.time)<t+STEP&&t<toMin(x.time)+V(x.svc).min))){const span=live(b)?Math.max(1,Math.ceil(V(b.svc).min/STEP)):1; skip[s.id]=span-1;
-        h+='<td class="bk s-'+stCls(b.status)+'" rowspan="'+span+'" onclick="ui.sel=\''+b.id+'\';ui.newbk=null;render()"><b>'+esc(C(b.cust).name)+'</b>'+(isNew(b.cust)?' <span class="pill wait">신규</span>':'')+'<br>'+esc(V(b.svc).name)+'<br><span class="pill '+stCls(b.status)+'">'+b.status+'</span> <span class="muted">'+b.src+'</span></td>';}
+        h+='<td class="bk s-'+stCls(b.status)+'" rowspan="'+span+'" onclick="ui.sel=\''+b.id+'\';ui.newbk=null;render()"><b>'+esc(who(b))+'</b>'+(isNew(b.cust)?' <span class="pill wait">신규</span>':'')+'<br>'+esc(V(b.svc).name)+'<br><span class="pill '+stCls(b.status)+'">'+b.status+'</span> <span class="muted">'+b.src+'</span></td>';}
       else if(!s.days.includes(dow))h+='<td class="off"></td>';
       else h+='<td class="free" onclick="ui.newbk={staff:\''+s.id+'\',time:\''+toTime(t)+'\'};ui.sel=null;render()"></td>';});
     h+='</tr>';}
@@ -316,7 +323,7 @@ function aCalSide(){
   if(ui.newbk){const n=ui.newbk;return '<div class="panel"><b>새 예약</b> <span class="muted">'+dlabel(ui.calDate)+' '+n.time+' · '+esc(S(n.staff).name)+'</span><div class="f" style="margin-top:10px"><label>고객</label><select id="nb_c">'+db.customers.map(c=>'<option value="'+c.id+'">'+esc(c.name)+' '+esc(c.phone.slice(-4))+'</option>').join('')+'</select><label>관리</label><select id="nb_v">'+db.services.map(s=>'<option value="'+s.id+'">'+esc(s.name)+' ('+s.min+'분)</option>').join('')+'</select><label>들어온 곳</label><select id="nb_s"><option>전화</option><option>네이버</option><option>앱</option><option>방문</option></select>'+(DEPOSIT?'<label>예약금</label><select id="nb_d"><option value="0">받지 않음</option><option value="1">결제 안내 보내기</option></select>':'')+'</div><button class="btn" onclick="aAddBk()">예약 넣기</button><button class="btn g" onclick="ui.newbk=null;render()">닫기</button></div>';}
   const b=db.bookings.find(x=>x.id===ui.sel); if(!b)return '<div class="panel muted">예약을 누르면 상세가 여기에 나와요.</div>';
   const c=C(b.cust), s=V(b.svc), need=priceFor(c,s,b.date)+(b.opts||[]).reduce((t,o)=>t+OPT(o)[2],0), pass=need?passFor(c,b.date,need):null;
-  let h='<div class="panel"><b style="font-size:16px">'+esc(c.name)+'</b> <span class="pill '+stCls(b.status)+'">'+b.status+'</span><div class="muted" style="margin:4px 0 8px">'+esc(c.phone||'')+' · 노쇼 '+(c.noshow||0)+'회 · 취소 '+(c.cancel||0)+'회</div><div class="li"><span>관리</span><span>'+esc(s.name)+' ('+s.min+'분)</span></div>'+((b.opts||[]).length?'<div class="li"><span>옵션</span><span>'+b.opts.map(o=>esc(OPT(o)[1])).join(', ')+'</span></div>':'')+'<div class="li"><span>시간</span><span>'+dlabel(b.date)+' '+b.time+' · '+esc(S(b.staff).name)+'</span></div>'+(DEPOSIT||b.dep?'<div class="li"><span>예약금</span><span>'+(b.dep?won(b.dep)+(b.paid?' 결제됨':' 대기'):'없음')+'</span></div>':'')+'<div class="li"><span>동의서</span><span>'+(c.consent?'서명 완료':'<span class="dn">미서명</span> <button class="btn g" onclick="sendConsent(\''+b.cust+'\')">문자로 보내기</button>')+'</span></div>'+(c.memo?'<div class="li"><span>메모</span><span>'+esc(c.memo)+'</span></div>':'')+'<div style="margin-top:10px">';
+  let h='<div class="panel"><b style="font-size:16px">'+esc(c.name)+'</b> <span class="pill '+stCls(b.status)+'">'+b.status+'</span>'+(b.guest?'<div style="margin-top:4px">동반 고객 <b>'+esc(b.guest)+'</b> 님 <span class="muted">(회원권 동반 사용)</span></div>':'')+'<div class="muted" style="margin:4px 0 8px">'+esc(c.phone||'')+' · 노쇼 '+(c.noshow||0)+'회 · 취소 '+(c.cancel||0)+'회</div><div class="li"><span>관리</span><span>'+esc(s.name)+' ('+s.min+'분)</span></div>'+((b.opts||[]).length?'<div class="li"><span>옵션</span><span>'+b.opts.map(o=>esc(OPT(o)[1])).join(', ')+'</span></div>':'')+'<div class="li"><span>시간</span><span>'+dlabel(b.date)+' '+b.time+' · '+esc(S(b.staff).name)+'</span></div>'+(DEPOSIT||b.dep?'<div class="li"><span>예약금</span><span>'+(b.dep?won(b.dep)+(b.paid?' 결제됨':' 대기'):'없음')+'</span></div>':'')+'<div class="li"><span>동의서</span><span>'+(c.consent?'서명 완료':'<span class="dn">미서명</span> <button class="btn g" onclick="sendConsent(\''+b.cust+'\')">문자로 보내기</button>')+'</span></div>'+(c.memo?'<div class="li"><span>메모</span><span>'+esc(c.memo)+'</span></div>':'')+'<div style="margin-top:10px">';
   if(b.status==='예약금 대기')h+='<button class="btn" onclick="payDep(\''+b.id+'\')">예약금 결제 확인</button>';
   if(b.status==='확정'||b.status==='예약금 대기'){h+='<div class="f" style="margin-top:8px"><label>결제 수단</label><select id="pm"><option>카드</option><option>현금</option><option>네이버페이</option>'+(pass?'<option value="회원권">회원권 잔액 차감 '+won(need)+' ('+esc(pass.name)+' 잔액 '+won(pass.bal)+')</option>':'')+'</select></div>'+
     // 관리 기록 — 심팀장이 단톡에 남기던 회차별 기록(관리 순서·반응·홈케어·다음 계획)을 차트에. 위 두 칸은 고객 앱 「방문 내역」에 보이고, 내부 메모는 안 보인다

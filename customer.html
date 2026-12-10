@@ -146,7 +146,7 @@ const OPT=id=>(OPTIONS.find(o=>o[0]===id)||[id,'?',0]);
 // 예약 전 안내 — 공비서 웹 예약은 예약 직전 한 화면에 유의사항·취소 기준을 보여 줬다(12/9 눌러 봄).
 // 문구는 심팀장 「회원권 동의서」(12/4 판)의 예약 조항을 옮긴 초안 — 지각 기준은 동의서 10분 · 컴플레인 대본 15분으로 갈려 있어 아직 안 정함(명철 보고).
 // 예약금 조항은 앱 결제를 안 넣어(DEPOSIT=0) 뺐다.
-const POLICY=['예약 변경·취소는 예약 전날 오후 7시까지 연락해 주세요.','당일 변경·취소는 어려워요.','10분 넘게 늦으시면 그날 관리가 어려울 수 있어요.','옵션 관리는 기본 관리와 함께 받으실 수 있어요.'];
+const POLICY=['예약 변경·취소는 예약 전날 오후 7시까지 연락해 주세요.','당일 변경·취소는 어려워요.','10분 넘게 늦으시면 그날 관리가 어려울 수 있어요.','옵션 관리는 기본 관리와 함께 받으실 수 있어요.','앱에서는 한 분당 예약을 2개까지 미리 잡을 수 있어요. 그다음 예약은 방문하실 때 샵에서 잡아 드려요.'];
 // 회원권 = 금액권. 심팀장 「회원권 제도」(드라이브 ARDAUM (공유) > 회원권 가격표, 12/9 판 윗부분 6등급).
 // 같은 파일 아래 「2. 기본 회원권 제도」(77만·199만 등)와 VAT 표기는 아직 안 정해져 윗부분을 쓴다. 적립 10%는 결제액의 10%를 적립금으로.
 // 혜택 문구는 원문 그대로(원문은 「첫 방문 혜택」 칸) — 동반 사용·무제한 같은 혜택은 시제품에서 계산하지 않고 보여 주기만 한다.
@@ -158,6 +158,13 @@ const TIERS=[
   {id:'t5',name:'VIP',paid:2000000,mon:18,rate:0.1,perk:'3인 동반 사용 · 압출 무제한 · 얼굴 수기 3회 · 팩 업그레이드'},
   {id:'t6',name:'VVIP',paid:3000000,mon:24,rate:0.1,perk:'가족 동반 사용 · 압출 무제한 · 얼굴 수기 3회 · 브이라인 팩 3회 · 팩 업그레이드'}];
 const TIER=id=>TIERS.find(t=>t.id===id)||{name:'?',perk:''};
+// 동반 예약(12/10 심팀장 의견 「2인·3인 예약, 동반분 성함도 적을 칸」) — 등급별 동반 인원(혜택 문구의 1인·3인, 「가족」은 예시로 4명)
+const COMP={t3:1,t4:1,t5:3,t6:4};
+const compMax=(c,date)=>Math.max(0,...(c.passes||[]).filter(p=>passOk(p,date)).map(p=>COMP[p.tier]||0));
+// 한 분이 앱에서 미리 잡아 둘 수 있는 예약 수(12/10 심팀장 「2주 연속 예약까지만 … 같은 시간 독점 컴플레인 방지」) — 샵(관리자)에서 잡는 예약은 제한 없음
+const MAX_AHEAD=2;
+const who=b=>C(b.cust).name+(b.guest?' 동반 · '+b.guest:'');
+const aheadOf=(cid,guest)=>db.bookings.filter(b=>b.cust===cid&&(b.guest||'')===(guest||'')&&live(b)&&b.status!=='방문완료'&&b.date>=TODAY).length;
 // 적립(같은 파일): 네이버 리뷰 1,000P · 포토 리뷰 2,000P · 지인 소개 10,000P(추천인·방문인 모두)
 const PTS=[['리뷰',1000],['포토 리뷰',2000],['지인 소개',10000]];
 // 회원가는 쓸 수 있는 회원권이 있는 고객에게 적용 — 관리를 받으면 회원가(+옵션)만큼 잔액에서 깎는다
@@ -338,21 +345,31 @@ function cBook(me){
     db.services.filter(s=>(s.cat||'기타')===cat).map(s=>'<button class="'+(k.svc===s.id?'on':'')+'" onclick="bk(\'svc\',\''+s.id+'\')">'+esc(s.name)+'<br><span style="font-size:11px">'+s.min+'분 · '+(s.price?won(s.price):'무료')+'</span>'+(s.price&&s.mprice!=null&&s.mprice<s.price?'<br><span class="mp">회원가 '+won(s.mprice)+'</span>':'')+'</button>').join('')+'</div></div>';
   if(k.svc&&V(k.svc).price){const op=k.opts||[];
     h+='<div class="card"><div class="lab">추가 옵션 (선택)</div><div class="pick">'+OPTIONS.map(o=>'<button class="'+(op.includes(o[0])?'on':'')+'" onclick="bkOpt(\''+o[0]+'\')">'+esc(o[1])+'<br><span style="font-size:11px">+'+won(o[2])+'</span></button>').join('')+'</div></div>';}
-  if(k.svc){h+='<div class="card"><div class="lab">2. 날짜</div><div class="pick">'+[...Array(10)].map((_,i)=>{const d=fmt(addDays(new Date(),i));return '<button class="'+(k.date===d?'on':'')+'" onclick="bk(\'date\',\''+d+'\')">'+dlabel(d)+'</button>'}).join('')+'</div></div>';}
+  // 동반 사용 회원권이 있으면 받는 분(본인·동반 성함)을 고른다 — 본인 없이 동반만 예약해도 된다(심팀장 예: 어머님만 다른 날)
+  const cm=compMax(me), g=k.guests=k.guests||[], self=k.self!==false, n=(self?1:0)+g.length;
+  if(k.svc&&cm){h+='<div class="card"><div class="lab">받는 분 <span class="muted">(회원권 동반 사용 · 동반 최대 '+cm+'명)</span></div>'+
+    '<label class="li" style="cursor:pointer"><span>본인 ('+esc(me.name)+' 님)</span><input type="checkbox" id="bk_self" '+(self?'checked':'')+' onchange="ui.bk.self=this.checked;bkReset()"></label>'+
+    g.map((x,i)=>'<div class="li" style="gap:6px"><input class="bk_guest" placeholder="동반하시는 분 성함" value="'+esc(x)+'" oninput="ui.bk.guests['+i+']=this.value" style="flex:1;padding:8px;border:1px solid #e3d9c8;border-radius:8px"><button class="btn r" onclick="ui.bk.guests.splice('+i+',1);bkReset()">빼기</button></div>').join('')+
+    (g.length<cm?'<button class="cta line" onclick="ui.bk.guests.push(\'\');bkReset()">+ 동반하시는 분 추가</button>':'')+
+    (n?'<div class="muted" style="margin-top:6px">'+n+'명이 같은 시간에 받아요.</div>':'<div class="dn" style="margin-top:6px">받는 분을 한 명 이상 골라 주세요.</div>')+'</div>';}
+  if(k.svc&&n){h+='<div class="card"><div class="lab">2. 날짜</div><div class="pick">'+[...Array(10)].map((_,i)=>{const d=fmt(addDays(new Date(),i));return '<button class="'+(k.date===d?'on':'')+'" onclick="bk(\'date\',\''+d+'\')">'+dlabel(d)+'</button>'}).join('')+'</div></div>';}
   // 고객은 관리사를 고르지 않는다(12/10 명철 — 지정하면 몰림으로 매출 저하). 시간만 고르면 그 시간에 비어 있는 관리사 중 그날 예약이 가장 적은 사람에게 자동 배정
-  if(k.svc&&k.date){const len=V(k.svc).min, now=new Date(), nowMin=now.getHours()*60+now.getMinutes(); let slots=[];
+  if(k.svc&&n&&k.date){const len=V(k.svc).min, now=new Date(), nowMin=now.getHours()*60+now.getMinutes(); let slots=[];
     for(let t=OPEN;t+len<=CLOSE;t+=STEP){ if(k.date===TODAY&&t<=nowMin)continue;
-      const who=pickStaff(k.date,t,len); if(who)slots.push([toTime(t),who.id]);}
+      const st=pickN(k.date,t,len,n); if(st)slots.push([toTime(t),st[0].id]);}
     h+='<div class="card"><div class="lab">3. 시간</div>'+(slots.length?'<div class="pick">'+slots.map(s=>'<button class="'+(k.time===s[0]?'on':'')+'" onclick="ui.bk.time=\''+s[0]+'\';ui.bk.sid=\''+s[1]+'\';render()">'+s[0]+'</button>').join('')+'</div>':'<div class="muted">이 날은 가능한 시간이 없어요. 다른 날짜를 골라 주세요.</div>')+'</div>';}
-  if(k.time){const s=V(k.svc), dep=s.price?DEPOSIT:0, op=(k.opts||[]).map(OPT), opSum=op.reduce((t,o)=>t+o[2],0), pr=priceFor(me,s,k.date);
+  if(k.time&&n){const s=V(k.svc), dep=s.price?DEPOSIT:0, op=(k.opts||[]).map(OPT), opSum=op.reduce((t,o)=>t+o[2],0), pr=priceFor(me,s,k.date), full=bkFull(me);
     h+='<div class="card"><div class="lab">예약 확인</div><div class="li"><span>'+esc(s.name)+'</span><span>'+dlabel(k.date)+' '+k.time+'</span></div>'+
+      (cm?'<div class="li"><span>받는 분</span><span style="text-align:right">'+bkPeople().map(p=>p?esc(p)+' 님 (동반)':esc(me.name)+' 님').join('<br>')+'</span></div>':'')+
+      (n>1?'<div class="muted">아래 금액은 1인 기준이에요.</div>':'')+
       (op.length?'<div class="li"><span>옵션</span><span>'+op.map(o=>esc(o[1])).join(', ')+'</span></div>':'')+
       (DEPOSIT?'<div class="li"><span>예약금</span><span>'+(dep?won(dep):'없음')+'</span></div>':'<div class="li"><span>결제</span><span>'+(s.price?won(pr+opSum)+(pr<s.price?' (회원가)':'')+' · 샵에서 결제':'무료')+'</span></div>')+
       (dep?'<div class="muted" style="margin-top:8px">예약금을 결제하면 예약이 자동으로 확정돼요. (시제품 — 실제 결제는 일어나지 않아요)</div>':'')+
       '<div class="policy"><b>예약 전에 확인해 주세요</b><ul>'+POLICY.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></div>'+
-      '<button class="cta" onclick="cBookDone('+(dep?1:0)+')">'+(dep?'예약금 결제하고 예약 확정':'예약하기')+'</button>'+(dep?'<button class="cta line" onclick="cBookDone(0)">예약금은 나중에 결제</button>':'')+'</div>';}
+      (full.length?'<div class="dn" style="margin-top:8px">'+full.map(p=>p?esc(p)+' 님':'본인').join(', ')+'은 이미 예약이 '+MAX_AHEAD+'개 잡혀 있어요. 다음 예약은 방문하실 때 샵에서 잡아 드려요.</div>':
+      '<button class="cta" onclick="cBookDone('+(dep?1:0)+')">'+(dep?'예약금 결제하고 예약 확정':'예약하기')+'</button>')+(dep&&!full.length?'<button class="cta line" onclick="cBookDone(0)">예약금은 나중에 결제</button>':'')+'</div>';}
   const mine=db.bookings.filter(b=>b.cust===me.id).sort((a,b)=>(a.date+a.time<b.date+b.time?1:-1));
-  h+='<div class="card"><div class="lab">내 예약</div>'+(mine.length?mine.map(b=>'<div class="li"><span><b>'+dlabel(b.date)+' '+b.time+'</b><br>'+esc(V(b.svc).name)+'</span><span style="text-align:right"><span class="pill '+stCls(b.status)+'">'+b.status+'</span>'+
+  h+='<div class="card"><div class="lab">내 예약</div>'+(mine.length?mine.map(b=>'<div class="li"><span><b>'+dlabel(b.date)+' '+b.time+'</b><br>'+esc(V(b.svc).name)+(b.guest?'<br><span class="muted">동반 · '+esc(b.guest)+' 님</span>':'')+'</span><span style="text-align:right"><span class="pill '+stCls(b.status)+'">'+b.status+'</span>'+
     (b.status==='예약금 대기'?'<br><button class="btn" onclick="payDep(\''+b.id+'\')">예약금 결제</button>':'')+
 ((b.status==='확정'||b.status==='예약금 대기')&&b.date>=TODAY?(cancelOk(b)?'<br><button class="btn r" onclick="cCancel(\''+b.id+'\')">취소</button>':'<br><span class="muted">변경·취소는 샵에 전화</span>'):'')+'</span></div>').join(''):'<div class="muted">예약 내역이 없어요.</div>')+'</div>';
   return h;
@@ -364,11 +381,23 @@ const dayLoad=(sid,date)=>db.bookings.filter(b=>b.staff===sid&&b.date===date&&li
 function pickStaff(date,t,len){return db.staff.filter(s=>freeAt(s.id,date,t,len)).sort((a,b)=>dayLoad(a.id,date)-dayLoad(b.id,date))[0]}
 // 공비서 「재예약」처럼 — 다녀간 예약에서 같은 관리·옵션으로 날짜만 고르면 되게(관리사는 다시 자동 배정)
 function rebook(id){const b=db.sales.find(x=>x.id===id);ui.bk={svc:b.svc,cat:V(b.svc).cat,opts:(b.opts||[]).slice()};render();scrollTo(0,0)}
-function cBookDone(pay){const k=ui.bk,s=V(k.svc),dep=s.price?DEPOSIT:0;
+// n명이 같은 시간에 받을 관리사 n명(그날 예약 적은 순) — 모자라면 null
+function pickN(date,t,len,n){const l=db.staff.filter(s=>freeAt(s.id,date,t,len)).sort((a,b)=>dayLoad(a.id,date)-dayLoad(b.id,date));return l.length>=n?l.slice(0,n):null}
+function bkReset(){delete ui.bk.time;delete ui.bk.sid;render()}
+// 받는 분 목록: '' = 본인, 그 밖 = 동반 성함(동반 사용 회원권이 없으면 본인만)
+function bkPeople(){const k=ui.bk, me=C(db.me); if(!compMax(me))return [''];return (k.self!==false?['']:[]).concat((k.guests||[]).map(x=>String(x).trim()))}
+const bkFull=me=>bkPeople().filter(p=>aheadOf(me.id,p)>=MAX_AHEAD);
+function cBookDone(pay){const k=ui.bk,s=V(k.svc),dep=s.price?DEPOSIT:0, me=C(db.me), ppl=bkPeople();
+  if(!ppl.length){alert('받는 분을 한 명 이상 골라 주세요.');return render()}
+  const gs=compMax(me)?(k.guests||[]).map(x=>String(x).trim()):[];
+  if(gs.some(x=>!x)||new Set(gs).size!==gs.length){alert('동반하시는 분 성함을 모두 적어 주세요(같은 이름은 한 번만).');return render()}
+  if(bkFull(me).length){alert('이미 예약이 '+MAX_AHEAD+'개 잡혀 있는 분이 있어요. 다음 예약은 방문하실 때 샵에서 잡아 드려요.');return render()}
   // 배정은 「예약하기」를 누른 순간 다시 고른다 — 시간을 고른 뒤 다른 예약이 들어와 그날 건수가 바뀌었을 수 있다
-  {const w=pickStaff(k.date,toMin(k.time),s.min); if(!w){alert('방금 다른 예약이 들어왔어요. 시간을 다시 골라 주세요.');delete k.time;return render()} k.sid=w.id}
-  const b={id:nid('b'),date:k.date,time:k.time,cust:db.me,svc:k.svc,staff:k.sid,opts:(k.opts||[]).slice(),dep,paid:!dep||!!pay,status:(!dep||pay)?'확정':'예약금 대기',src:'앱'};
-  db.bookings.push(b); noti(db.me,b.status==='확정'?'예약 확정':'예약금 안내',dlabel(b.date)+' '+b.time+' '+s.name+(b.status==='확정'?' 예약이 확정됐어요.':' 예약금 '+won(dep)+'을 결제하면 확정돼요.'));
+  const st=pickN(k.date,toMin(k.time),s.min,ppl.length); if(!st){alert('방금 다른 예약이 들어왔어요. 시간을 다시 골라 주세요.');delete k.time;return render()} k.sid=st[0].id;
+  const grp=ppl.length>1?nid('g'):'';
+  ppl.forEach((p,i)=>{const b={id:nid('b'),date:k.date,time:k.time,cust:db.me,svc:k.svc,staff:st[i].id,opts:(k.opts||[]).slice(),dep,paid:!dep||!!pay,status:(!dep||pay)?'확정':'예약금 대기',src:'앱'};
+    if(p)b.guest=p; if(grp)b.grp=grp; db.bookings.push(b)});
+  noti(db.me,(!dep||pay)?'예약 확정':'예약금 안내',dlabel(k.date)+' '+k.time+' '+s.name+(ppl.length>1?' ('+ppl.length+'명)':ppl[0]?' ('+ppl[0]+' 님)':'')+((!dep||pay)?' 예약이 확정됐어요.':' 예약금 '+won(dep)+'을 결제하면 확정돼요.'));
   ui.bk={};render();}
 function cCancel(id){const b=db.bookings.find(x=>x.id===id);if(!cancelOk(b)){alert('예약 전날 오후 7시가 지나 앱에서는 취소할 수 없어요. 샵에 연락해 주세요.');return render()}if(!confirm('예약을 취소할까요?'))return;b.status='취소';C(b.cust).cancel++;noti(b.cust,'예약 취소',dlabel(b.date)+' '+b.time+' 예약이 취소됐어요.');render()}
 function cPass(me){
