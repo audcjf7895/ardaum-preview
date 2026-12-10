@@ -392,7 +392,8 @@ function aMove(id){const b=db.bookings.find(x=>x.id===id), d=document.getElement
   if(personClash(b.cust,b.guest,d,toMin(tm),V(b.svc).min,b.id)){alert('같은 분이 그 시간에 이미 예약이 있어요.');return}
   // 12/11 이안: 전날 오후 7시가 지난 변경도 이유 불문 차감(12/10 심팀장 답) — 샵 사정(겹침 정리 등)으로 옮길 땐 차감하지 않게 묻는다
   if(!cancelOk(b)&&(d!==b.date||tm!==b.time)&&confirm('예약 전날 오후 7시가 지난 변경이에요.\n고객님 요청이면 [확인] — 회원권에서 '+won(NOSHOW_FEE)+' 차감\n샵 사정이면 [취소] — 차감 없음')){const f=feeFromPass(C(b.cust),b.date);if(f){b.fee=(b.fee||0)+f;noti(b.cust,'마감 뒤 변경 차감',dlabel(b.date)+' '+b.time+' 예약을 마감(전날 오후 7시) 뒤 변경해 회원권에서 '+won(f)+'이 차감됐어요.')}}
-  const was=dlabel(b.date)+' '+b.time; b.date=d;b.time=tm;b.staff=st; noti(b.cust,'예약 변경',was+' 예약이 '+dlabel(d)+' '+tm+'(으)로 바뀌었어요.'); ui.calDate=d; render()}
+  // 12/11 이안: 관리사만 바꿔도 「같은 시간으로 바뀌었어요」 알림이 가던 것 — 고객 화면엔 관리사 이름이 없어 날짜·시간이 바뀔 때만 알린다
+  const was=dlabel(b.date)+' '+b.time, moved=d!==b.date||tm!==b.time; b.date=d;b.time=tm;b.staff=st; if(moved)noti(b.cust,'예약 변경',was+' 예약이 '+dlabel(d)+' '+tm+'(으)로 바뀌었어요.'); ui.calDate=d; render()}
 function aSet(id,st){const b=db.bookings.find(x=>x.id===id);
   // 시작 시각 전에는 노쇼로 처리하지 않는다(12/10 이안 — 안 지난 예약에서 차감되던 것)
   if(st==='노쇼'&&new Date(b.date+'T'+b.time)>new Date()){alert('예약 시각이 지나야 노쇼로 처리할 수 있어요.');return}
