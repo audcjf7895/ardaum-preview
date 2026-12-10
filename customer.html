@@ -347,7 +347,8 @@ function custApp(){
 }
 // 12/10 이안: 오늘 이미 지난 시각의 예약이 「다가오는 예약」에 떴다 → 날짜+시각으로 지금 이후만
 const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-const ahead=b=>live(b)&&b.status!=='방문완료'&&(b.date>TODAY||(b.date===TODAY&&b.time>=nowHM()));
+// (이안 다음: TODAY 는 앱을 연 날로 고정이라 자정을 넘기면 어제 예약이 되살아났다 → 판정할 때마다 지금 날짜를 새로 잰다)
+const ahead=b=>{const td=fmt(new Date());return live(b)&&b.status!=='방문완료'&&(b.date>td||(b.date===td&&b.time>=nowHM()))};
 function cHome(me){
   const ms=db.measures.filter(m=>m.cust===me.id).sort((a,b)=>a.date<b.date?-1:1);
   const next=db.bookings.filter(b=>b.cust===me.id&&ahead(b)).sort((a,b)=>(a.date+a.time<b.date+b.time?-1:1))[0];
