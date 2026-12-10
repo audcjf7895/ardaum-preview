@@ -312,11 +312,11 @@ function cHome(me){
   const m=ms[ms.length-1], p=ms[ms.length-2], first=ms[0];
   h+='<div class="card"><div class="lab">나의 피부 유형 (성향 — 좋고 나쁨이 없어요)</div><div class="type">'+esc(m.axes)+'</div><div class="axes">'+
     AX.map((a,i)=>{const on=m.axes[i]===a[0];return '<div class="ax"><b>'+m.axes[i]+'</b> '+(on?a[1]:a[3])+' <span class="muted">(↔ '+(on?a[3]:a[1])+')</span></div>'}).join('')+'</div></div>';
-  h+='<div class="card"><div class="lab">지금 피부 컨디션 (관리로 달라지는 값)</div><div class="axes">'+COND.map(c=>{
-    const cur=m[c[0]], prev=p?p[c[0]]:null; let t='첫 측정';
+  h+='<div class="card"><div class="lab">지금 피부 컨디션 (관리로 달라지는 값)</div><div class="axes">'+COND.filter(c=>m[c[0]]!=null).map(c=>{
+    const cur=m[c[0]], prev=p&&p[c[0]]!=null?p[c[0]]:null; let t='첫 측정';
     if(prev!=null){const diff=(cur-prev)*c[2]; t=diff>0?'<span class="up">지난번보다 좋아짐</span>':diff<0?'<span class="dn">지난번보다 내려감</span>':'유지 중'}
-    return '<div class="ax"><b>'+c[1]+'</b> '+(prev!=null?prev+' → ':'')+cur+'<br>'+t+'</div>'}).join('')+'</div>'+
-    '<div style="margin-top:10px;font-size:15px">지금 내 피부는 <b>'+skinLine(m)+'</b></div><div class="muted" style="font-size:12px">유분 성향(글로우·매트)과 수분 측정값 하나를 합쳐 읽은 표현이에요 · 피부 속을 따로 잰 값은 아니에요</div></div>';
+    return '<div class="ax"><b>'+c[1]+'</b> '+(prev!=null?prev+' → ':'')+cur+'<br>'+t+'</div>'}).join('')+'</div>'+(m.moist==null?'</div>':
+    '<div style="margin-top:10px;font-size:15px">지금 내 피부는 <b>'+skinLine(m)+'</b></div><div class="muted" style="font-size:12px">유분 성향(글로우·매트)과 수분 측정값 하나를 합쳐 읽은 표현이에요 · 피부 속을 따로 잰 값은 아니에요</div></div>');
   const diffAge=(first.age-m.age);
   h+='<div class="card dark"><div class="lab">지금 이 순간 나의 나이</div><div class="clock"><span id="age">–</span> <small>세</small></div><div class="tick">● 지금도 흐르는 중</div><div class="row">'+
     '<div class="box"><div class="n">'+m.age.toFixed(1)+'<span style="font-size:14px">세</span></div><div class="d">피부 나이 ('+dlabel(m.date)+' 측정 · 측정 기기 기준)</div></div>'+
