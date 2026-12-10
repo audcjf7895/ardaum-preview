@@ -345,9 +345,12 @@ function custApp(){
     '<div class="note">시제품 — 이름·유형·수치·가격은 모두 예시입니다. 피부 나이는 측정 기기가 산출한 값을 그대로 보여 줍니다.</div></div>'+
     '<div class="tabs">'+T.map(t=>'<button class="'+(ui.ctab===t[0]?'on':'')+'" onclick="ui.ctab=\''+t[0]+'\';render()">'+t[1]+'</button>').join('')+'</div>';
 }
+// 12/10 이안: 오늘 이미 지난 시각의 예약이 「다가오는 예약」에 떴다 → 날짜+시각으로 지금 이후만
+const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const ahead=b=>live(b)&&b.status!=='방문완료'&&(b.date>TODAY||(b.date===TODAY&&b.time>=nowHM()));
 function cHome(me){
   const ms=db.measures.filter(m=>m.cust===me.id).sort((a,b)=>a.date<b.date?-1:1);
-  const next=db.bookings.filter(b=>b.cust===me.id&&live(b)&&b.status!=='방문완료'&&b.date>=TODAY).sort((a,b)=>(a.date+a.time<b.date+b.time?-1:1))[0];
+  const next=db.bookings.filter(b=>b.cust===me.id&&ahead(b)).sort((a,b)=>(a.date+a.time<b.date+b.time?-1:1))[0];
   // 12/10 유팀장 UX 피드백 + 명철: 홈 = 피부 나이·피부 유형(MBTI, 명철 핵심 — 빼지 않음) → 주 버튼 하나 → 회원권 잔액·다가오는 예약 → 실제 나이 시계.
   // 얼굴 사진은 넣지 않는다(명철 「별로」 — 사진 수집 동의도 늘어남). 유형 축 풀이·컨디션·그래프는 「전체 기록」을 눌러야 펼친다.
   const mDue=!ms.length||Math.round((new Date(TODAY)-new Date(ms[ms.length-1].date))/864e5)>=21;
@@ -387,7 +390,7 @@ function cHome(me){
 function goMeasure(){ui.ctab='book';ui.btab='new';ui.bk={svc:'v4'};render()}
 // 12/10 유팀장: 내 예약은 바로 확인, 새 예약은 관리 → 날짜·시간 → 확인 순서로(1/3·2/3·3/3)
 function cBook(me){
-  const up=db.bookings.some(b=>b.cust===me.id&&live(b)&&b.status!=='방문완료'&&b.date>=TODAY);
+  const up=db.bookings.some(b=>b.cust===me.id&&ahead(b));
   if(!ui.btab)ui.btab=up?'mine':'new';
   if(ui.bk&&Object.keys(ui.bk).length)ui.btab='new';   // 관리를 고르던 중(다시 예약·측정 예약 포함)이면 새 예약 쪽
   const seg='<div class="seg big"><button class="'+(ui.btab==='mine'?'on':'')+'" onclick="ui.btab=\'mine\';ui.bk={};render()">내 예약</button><button class="'+(ui.btab==='new'?'on':'')+'" onclick="ui.btab=\'new\';render()">새 예약</button></div>';
@@ -518,8 +521,11 @@ function signConsent(){if(!document.getElementById('cs_ok').checked){alert('내�
 function withdraw(){if(!confirm('탈퇴하면 예약·측정 기록·회원권이 모두 지워져요. 탈퇴할까요?'))return;const id=db.me;
   db.customers=db.customers.filter(c=>c.id!==id);['bookings','measures','notis','sales'].forEach(k=>db[k]=db[k].filter(x=>x.cust!==id));ui.ctab='home';render()}
 // 실제 나이 시계 — 「○세 ○개월 ○일」 + 오늘(자정부터) 흐른 시:분:초(12/10 명철 「소숫점 밑 숫자가 조잡」)
-function ageParts(birth,now){const b=new Date(birth+'T00:00');let y=now.getFullYear()-b.getFullYear(),mo=now.getMonth()-b.getMonth(),d=now.getDate()-b.getDate();
-  if(d<0){mo--;d+=new Date(now.getFullYear(),now.getMonth(),0).getDate()}if(mo<0){y--;mo+=12}return [y,mo,d]}
+// 12/10 이안: 월 말일생(6/30)을 3/1에 재면 「-1일」이 나왔다 → 생일에서 꽉 찬 개월 수만큼 더한 날(그달에 그 날짜가 없으면 말일)을 기준으로 남은 날을 센다
+function ageParts(birth,now){const b=new Date(birth+'T00:00'),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const at=k=>{const y=b.getFullYear(),m=b.getMonth()+k;return new Date(y,m,Math.min(b.getDate(),new Date(y,m+1,0).getDate()))};
+  let k=(today.getFullYear()-b.getFullYear())*12+(today.getMonth()-b.getMonth()); if(at(k)>today)k--;
+  return [Math.floor(k/12),k%12,Math.round((today-at(k))/864e5)]}
 const p2=n=>String(n).padStart(2,'0');
 function tickAge(){const el=document.getElementById('age');if(!el)return;const me=C(db.me);if(!me||!me.birth)return;const now=new Date(),a=ageParts(me.birth,now);
   el.innerHTML=a[0]+'<small>세</small> '+a[1]+'<small>개월</small> '+a[2]+'<small>일</small>';
