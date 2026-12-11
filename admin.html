@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="6aa89950b6";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="3097ddc0d9";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>아르다움 관리자</title>
 <style>
@@ -158,6 +158,7 @@ td.bk.s-bad{border-left-color:#c46a52;background:#fbeae5;text-decoration:line-th
 const KEY='ardaum_proto_v4';   // 12/10 회원권을 금액권으로 바꿔 v4 — 옛 저장분은 안 읽는다
 const pad=n=>String(n).padStart(2,'0');
 const fmt=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const mT=x=>x.ts?+x.ts:new Date(x.date+'T00:00').getTime();   // 측정 시각(ts 없으면 그날 0시) — 정렬·비교·시계 공통
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 let TODAY=fmt(new Date());   // 12/10 이안: 앱을 연 날로 고정돼 자정을 넘기면 지난 예약이 한도·목록에 남았다 → render 때마다 다시 잼
 const toMin=t=>{const[a,b]=t.split(':');return a*60+ +b};
@@ -462,7 +463,7 @@ function aCust(){
   if(!db.customers.find(c=>c.id===ui.cust))ui.cust=(db.customers[0]||{}).id;
   let h='<h2>고객 차트</h2><div class="grid2" style="grid-template-columns:260px 1fr"><div class="panel"><table><tr><th>이름</th><th>연락처</th><th>노쇼</th></tr>'+db.customers.map(c=>'<tr style="cursor:pointer;'+(c.id===ui.cust?'background:#fbf3e3':'')+'" onclick="ui.cust=\''+c.id+'\';render()"><td>'+esc(c.name)+(isNew(c.id)?' <span class="pill wait">신규</span>':'')+'</td><td>'+esc(c.phone.slice(-4))+'</td><td>'+(c.noshow||0)+'</td></tr>').join('')+'</table><div class="f" style="margin-top:12px;grid-template-columns:60px 1fr"><label>이름</label><input id="nc_n"><label>연락처</label><input id="nc_p" placeholder="010-0000-0000"><label>생일</label><input id="nc_b" type="date"></div><button class="btn" onclick="aNewCust()">고객 등록</button></div><div>';
   const c=db.customers.find(x=>x.id===ui.cust); if(!c)return h+'</div></div>';
-  const ms=db.measures.filter(m=>m.cust===c.id).sort((a,b)=>a.date<b.date?1:-1), sl=db.sales.filter(s=>s.cust===c.id&&!s.pass).sort((a,b)=>a.date<b.date?1:-1), last=ms[0]||{};
+  const ms=db.measures.filter(m=>m.cust===c.id).sort((a,b)=>mT(b)-mT(a)), sl=db.sales.filter(s=>s.cust===c.id&&!s.pass).sort((a,b)=>a.date<b.date?1:-1), last=ms[0]||{};
   h+='<div class="panel"><b style="font-size:17px">'+esc(c.name)+'</b> <span class="muted">'+esc(c.phone)+' · '+esc(c.birth)+' · 방문 '+sl.length+'회 · 노쇼 '+(c.noshow||0)+' · 취소 '+(c.cancel||0)+' · 포인트 '+Number(c.points||0).toLocaleString()+'P · 동의서 '+(c.consent?'서명('+dlabel(c.consent)+')':'미서명')+'</span><div class="f" style="margin-top:10px;grid-template-columns:50px 1fr"><label>메모</label><textarea id="memo" rows="2">'+esc(c.memo)+'</textarea></div><button class="btn g" onclick="C(ui.cust).memo=document.getElementById(\'memo\').value;render()">메모 저장</button></div>';
   h+='<div class="panel"><b>피부 측정 입력</b> <span class="muted">측정 기기 결과 화면의 값을 옮겨 적어요. 저장하면 고객 앱 마이페이지에 바로 반영돼요. 유형 글자는 판정 기준이 정해지기 전이라 직접 골라요.</span><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0">'+
     AX.map((a,i)=>'<select id="ax'+i+'"><option value="'+a[0]+'"'+(last.axes&&last.axes[i]===a[0]?' selected':'')+'>'+a[0]+' '+a[1]+'</option><option value="'+a[2]+'"'+(last.axes&&last.axes[i]===a[2]?' selected':'')+'>'+a[2]+' '+a[3]+'</option></select>').join('')+
@@ -485,7 +486,8 @@ function aMeasure(){const g=id=>{const v=parseFloat(document.getElementById(id).
   if(isNaN(ts)){alert('측정 시각을 넣어 주세요. 지난 날짜는 실제로 잰 시각이 있어야 피부 나이 시계가 맞게 흘러요.');return}
   if(m.date>TODAY||(ts&&ts>Date.now())){alert('측정 날짜·시각이 지금보다 뒤예요. 확인해 주세요.');return}
   if(!isNaN(ts))m.ts=ts;
-  db.measures=db.measures.filter(x=>!(x.cust===m.cust&&x.date===m.date));db.measures.push(m);noti(ui.cust,'측정 결과','새 피부 측정 결과가 마이페이지에 올라왔어요.');render()}
+  // 12/11 이안: 같은 날 오전·오후 측정이 서로 덮어써 첫 기록이 사라졌다 → 같은 날도 시각이 다르면 따로 남긴다(같은 날·같은 시각만 고친 값으로 바꿈)
+  db.measures=db.measures.filter(x=>!(x.cust===m.cust&&x.date===m.date&&mT(x)===mT(m)));db.measures.push(m);noti(ui.cust,'측정 결과','새 피부 측정 결과가 마이페이지에 올라왔어요.');render()}
 // 잔액을 손으로 고치는 버튼은 두지 않는다 — 잔액은 방문 완료(회원권 차감)로만 줄어든다
 function passSell(){const t=TIER(document.getElementById('np').value), c=C(ui.cust);
   c.passes.push({tier:t.id,name:t.name,paid:t.paid,bal:t.paid,buy:TODAY,exp:fmt(addMon(new Date(),t.mon))});

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="6aa89950b6";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="3097ddc0d9";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>아르다움</title>
 <style>
@@ -160,6 +160,7 @@ td.bk.s-bad{border-left-color:#c46a52;background:#fbeae5;text-decoration:line-th
 const KEY='ardaum_proto_v4';   // 12/10 회원권을 금액권으로 바꿔 v4 — 옛 저장분은 안 읽는다
 const pad=n=>String(n).padStart(2,'0');
 const fmt=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const mT=x=>x.ts?+x.ts:new Date(x.date+'T00:00').getTime();   // 측정 시각(ts 없으면 그날 0시) — 정렬·비교·시계 공통
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 let TODAY=fmt(new Date());   // 12/10 이안: 앱을 연 날로 고정돼 자정을 넘기면 지난 예약이 한도·목록에 남았다 → render 때마다 다시 잼
 const toMin=t=>{const[a,b]=t.split(':');return a*60+ +b};
@@ -399,7 +400,7 @@ const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+
 // (이안 다음: TODAY 는 앱을 연 날로 고정이라 자정을 넘기면 어제 예약이 되살아났다 → 판정할 때마다 지금 날짜를 새로 잰다)
 const ahead=b=>{const td=fmt(new Date());return live(b)&&b.status!=='방문완료'&&(b.date>td||(b.date===td&&b.time>=nowHM()))};
 function cHome(me){
-  const ms=db.measures.filter(m=>m.cust===me.id).sort((a,b)=>a.date<b.date?-1:1);
+  const ms=db.measures.filter(m=>m.cust===me.id).sort((a,b)=>mT(a)-mT(b));   // 12/11 이안: 같은 날 두 번(관리 전·후) 재도 둘 다 남기고 시각 순으로
   const next=db.bookings.filter(b=>b.cust===me.id&&ahead(b)).sort((a,b)=>(a.date+a.time<b.date+b.time?-1:1))[0];
   // 12/10 유팀장 UX 피드백 + 명철: 홈 = 피부 나이·피부 유형(MBTI, 명철 핵심 — 빼지 않음) → 주 버튼 하나 → 회원권 잔액·다가오는 예약 → 실제 나이 시계.
   // 얼굴 사진은 넣지 않는다(명철 「별로」 — 사진 수집 동의도 늘어남). 유형 축 풀이·컨디션·그래프는 「전체 기록」을 눌러야 펼친다.
@@ -601,7 +602,6 @@ function tickAge(){const el=document.getElementById('age');if(!el)return;const c
   const s=a[0]+'<small>세</small> '+a[1]+'<small>개월</small> '+a[2]+'<small>일</small>'; if(el.innerHTML!==s)el.innerHTML=s}
 setInterval(tickAge,1000);
 // 첫 측정 대비 변화(세) — 측정값끼리만. 두 측정 사이에 흐른 시간만큼 피부가 나이 든 몫은 빼고 본다 → +면 그만큼 젊어짐. 지금 시각과 무관(다음 측정 때만 바뀜)
-const mT=x=>x.ts?+x.ts:new Date(x.date+'T00:00').getTime();
 function ageGain(first,m){return first.age+Math.max(0,mT(m)-mT(first))/YR-m.age}
 function afterCust(){const w=document.getElementById('who');if(w)w.innerHTML='<select onchange="db.me=this.value;save();ui.bk={};render()">'+db.customers.map(c=>'<option value="'+c.id+'"'+(c.id===db.me?' selected':'')+'>'+esc(c.name)+' 님으로 보기</option>').join('')+'</select>';bindSig();tickAge()}
 ui.mode='c';
