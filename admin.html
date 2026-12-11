@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="e324dfd3ec";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="6475d1acb4";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>아르다움 관리자</title>
 <style>
@@ -168,7 +168,8 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const DOW=['일','월','화','수','목','금','토'];
 const dlabel=s=>{const d=new Date(s+'T00:00');return (d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+')'};
 // 영업시간 — 12/10 심팀장 답 「10시 고객입장 - 7시 마감, 점심시간 12~1시, 일 월 고정 휴무」(휴무는 관리사 근무 요일로)
-const OPEN=600, CLOSE=1140, STEP=30, LUNCH=[720,780];
+// 쉬는 시간은 12/11 심팀장 4차 답 「1~2시로 변경」(상담 브레이크와 같게)
+const OPEN=600, CLOSE=1140, STEP=30, LUNCH=[780,840];
 const DEPOSIT=0;      // 앱 결제는 일단 안 넣는다(12/9 명철) — 결제는 샵에서. 예약금을 다시 받으려면 금액을 넣는다(예: 20000)
 const AX=[['M','매트','G','글로우'],['C','콤비','B','밸런스'],['S','섬세','T','단단'],['I','인도어','O','아웃도어']];
 // 유분 성향(첫 글자 G=글로우/M=매트) + 지금 수분값을 합친 한 줄 — 수분 경계 38은 2017년형 기준표의 임시값(예시)
@@ -266,7 +267,7 @@ function seed(){
       {id:'c5',name:'한소희',phone:'010-0000-1005',birth:'2000-01-08',memo:'첫 방문 예정',noshow:0,cancel:0,consent:'',passes:[],points:0}],
     bookings:[
       {id:'b1',date:d(0),time:'10:30',cust:'c2',svc:'v2',staff:'s1',status:'확정',dep:DEPOSIT,paid:true,src:'네이버'},
-      {id:'b2',date:d(0),time:'13:00',cust:'c1',svc:'v1',staff:'s2',status:'확정',dep:DEPOSIT,paid:true,src:'앱'},
+      {id:'b2',date:d(0),time:'14:00',cust:'c1',svc:'v1',staff:'s2',status:'확정',dep:DEPOSIT,paid:true,src:'앱'},
       {id:'b3',date:d(0),time:'15:00',cust:'c5',svc:'v4',staff:'s1',status:'확정',dep:0,paid:true,src:'전화'},
       {id:'b4',date:d(0),time:'16:00',cust:'c4',svc:'v3',staff:'s2',status:DEPOSIT?'예약금 대기':'확정',dep:DEPOSIT,paid:!DEPOSIT,src:'앱'},
       {id:'b5',date:d(1),time:'11:00',cust:'c3',svc:'v2',staff:'s2',status:'확정',dep:DEPOSIT,paid:true,src:'네이버'}],
@@ -284,7 +285,7 @@ function seed(){
   const cv=db.sales.filter(s=>s.cust==='c1').sort((a,b)=>a.date<b.date?1:-1);
   if(cv[0])Object.assign(cv[0],{care:'수분 앰플 흡수 관리 후 진정팩으로 마무리했어요.',home:'2~3일은 각질 제거를 쉬고, 수분 크림을 충분히 발라 주세요.',inote:'이마 쪽 건조 심함 · 다음엔 진정 위주'});
   if(cv[1])Object.assign(cv[1],{care:'모공 정리와 피지 관리를 했어요.',home:'세안 후 바로 보습해 주세요.',inote:''});
-  db.notis.push({ts:d(-1)+' 10:00',cust:'c1',kind:'하루 전 알림',text:'내일 13:00 아쿠아필 예약이 있어요.'});
+  db.notis.push({ts:d(-1)+' 10:00',cust:'c1',kind:'하루 전 알림',text:'내일 14:00 아쿠아필 예약이 있어요.'});
   return db;
 }
 // 「누구로 보고 있나」(db.me)는 함께 쓰는 데이터가 아니라 고객 앱 창의 것 — 따로 저장하고, 다른 창이 바꾸지 못한다
