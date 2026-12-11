@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="6475d1acb4";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="339d0d928a";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>아르다움 관리자</title>
 <style>
@@ -331,7 +331,13 @@ function addNewServices(d){d.services=d.services||[];
   SERVICES.forEach((s,i)=>{if(d.services.some(x=>x.id===s.id))return;
     const prev=SERVICES.slice(0,i).reverse().find(p=>d.services.some(x=>x.id===p.id));
     d.services.splice(prev?d.services.findIndex(x=>x.id===prev.id)+1:d.services.length,0,{...s})}); return d}
-function tidy(d){fixStaff(d); addNewServices(d); if(DEPOSIT)return d; const n=new Date(), ts=fmt(n)+' '+pad(n.getHours())+':'+pad(n.getMinutes());
+// 12/11 이안: 쉬는 시간을 13~14시로 옮겼는데 옛 저장분엔 예시 예약(b2 김아름 13:00)이 쉬는 시간에 남았다 → 예시 예약(시작 데이터의 b2)만 14:00으로 옮긴다.
+// 그 관리사·그 고객의 14시대가 비어 있을 때만, 확정 상태일 때만. 사람이 넣은 예약(id b101~)은 건드리지 않는다 — 실제 운영에선 관리자가 달력에서 보고 옮길 일.
+function fixSeedLunch(d){const b=(d.bookings||[]).find(x=>x.id==='b2'&&x.time==='13:00'&&x.cust==='c1'&&x.svc==='v1'&&x.status==='확정'); if(!b)return d;
+  const ln=x=>((d.services||[]).find(v=>v.id===x.svc)||{min:60}).min, st=840;
+  if(d.bookings.some(x=>x!==b&&x.date===b.date&&(x.staff===b.staff||x.cust===b.cust)&&x.status!=='취소'&&x.status!=='노쇼'&&toMin(x.time)<st+ln(b)&&st<toMin(x.time)+ln(x)))return d;
+  b.time='14:00'; (d.notis||[]).forEach(n=>{if(n.cust==='c1'&&n.text==='내일 13:00 아쿠아필 예약이 있어요.')n.text='내일 14:00 아쿠아필 예약이 있어요.'}); return d}
+function tidy(d){fixStaff(d); addNewServices(d); fixSeedLunch(d); if(DEPOSIT)return d; const n=new Date(), ts=fmt(n)+' '+pad(n.getHours())+':'+pad(n.getMinutes());
   d.bookings.forEach(b=>{if(b.status!=='예약금 대기')return; b.status='확정';b.paid=true;b.dep=0;
     (d.notis=d.notis||[]).unshift({ts,cust:b.cust,kind:'예약 확정',text:dlabel(b.date)+' '+b.time+' 예약이 확정됐어요. 예약금은 받지 않아요.'})});
   // 앞선 판이 알림 없이 확정으로만 바꿔 둔 예약: 「예약금 안내」는 있는데 같은 예약의 「예약 확정」 알림이 없으면 채운다
