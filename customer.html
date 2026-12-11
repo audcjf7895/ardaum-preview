@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="3068676c64";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="2ad38f390f";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>아르다움</title>
 <style>
@@ -38,7 +38,7 @@ svg{width:100%;height:auto;display:block}
 .cta.line{background:#fff;color:#8a6a3a;border:1px solid #8a6a3a}
 .cta.red{background:#fff;color:#a4553f;border:1px solid #e3b9ad;font-size:13px;padding:9px}
 .note{font-size:11px;color:#9a8e7e;margin-top:12px;line-height:1.5}
-.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:390px;max-width:100%;background:#fff;border-top:1px solid #e3d9c8;display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:390px;max-width:100%;background:#fff;border-top:1px solid #e3d9c8;display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:20}   /* 12/11 이안: 나이 카드 글자(z-index:1)가 하단 탭 위로 겹침 → 탭을 위로 */
 .tabs button{flex:1;background:none;border:0;min-height:48px;padding:14px 0 16px;color:#9a8e7e;cursor:pointer;font-size:12px}
 .tabs button.on{color:#8a6a3a;font-weight:700}
 .pick{display:flex;flex-wrap:wrap;gap:6px}
@@ -116,7 +116,7 @@ td.bk.s-bad{border-left-color:#c46a52;background:#fbeae5;text-decoration:line-th
 .hero .hb{flex-basis:100%;border-top:1px solid #f0e8da;padding-top:10px;font-size:14px;color:#3a322a}
 .hero .hb b{color:#8a6a3a}
 /* 12/11 나이 카드 — 금빛 모래 배경(천천히 흐름) + 이번 나이 막대 + 다음 나이까지 + 흐른 초 */
-.agec{position:relative;overflow:hidden;background:#2e2823 var(--agebg,none) right center/cover no-repeat;animation:agedrift 40s ease-in-out infinite alternate}
+.agec{position:relative;isolation:isolate;overflow:hidden;background:#2e2823 var(--agebg,none) right center/cover no-repeat;animation:agedrift 40s ease-in-out infinite alternate}
 .agec::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(46,40,35,.92) 0%,rgba(46,40,35,.55) 65%,rgba(46,40,35,.1) 100%);pointer-events:none}
 .agec>*{position:relative;z-index:1}
 @keyframes agedrift{from{background-position:right 0% center}to{background-position:right 30% center}}
