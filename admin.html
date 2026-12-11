@@ -110,6 +110,35 @@ td.bk.s-bad{border-left-color:#c46a52;background:#fbeae5;text-decoration:line-th
 .pname{font-size:20px;font-weight:700}
 .clock small{font-size:14px;font-weight:400;color:#b9ab95;margin:0 4px 0 1px}
 .phone > .cta{margin:4px 0 12px}
+/* 12/11 유형 한 줄 · 지금 피부 한 줄 */
+.hero{flex-wrap:wrap}
+.tline{font-size:13px;font-weight:700;color:#3a322a;line-height:1.45;margin:4px 0 3px}
+.hero .hb{flex-basis:100%;border-top:1px solid #f0e8da;padding-top:10px;font-size:14px;color:#3a322a}
+.hero .hb b{color:#8a6a3a}
+/* 12/11 나이 카드 — 금빛 모래 배경(천천히 흐름) + 이번 나이 막대 + 다음 나이까지 + 흐른 초 */
+.agec{position:relative;overflow:hidden;background:#2e2823 var(--agebg,none) right center/cover no-repeat;animation:agedrift 40s ease-in-out infinite alternate}
+.agec::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(46,40,35,.92) 0%,rgba(46,40,35,.55) 65%,rgba(46,40,35,.1) 100%);pointer-events:none}
+.agec>*{position:relative;z-index:1}
+@keyframes agedrift{from{background-position:right 0% center}to{background-position:right 30% center}}
+.abar{height:4px;border-radius:2px;background:rgba(244,234,217,.18);margin:12px 0 6px;overflow:hidden}
+.abar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#b8925a,#f1d9a8,#b8925a);background-size:200% 100%;animation:shimmer 2.4s linear infinite;transition:width 1s linear}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:0 0}}
+.agec .tick{color:#e9cfa0;font-size:13px}.agec .tick b{font-variant-numeric:tabular-nums;font-weight:600}
+.secs{margin-top:6px;font-size:12px;color:#b9ab95}.secs b{color:#f4ead9;font-variant-numeric:tabular-nums;font-weight:600}
+/* 12/11 로딩 화면 */
+#splash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#faf6ef var(--splashbg,none) center/cover no-repeat;transition:opacity .7s ease}
+#splash.out{opacity:0;pointer-events:none}
+.sp-in{text-align:center;color:#2b2622}
+.sp-logo{font:200 34px/1 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:.42em;margin-right:-.42em}
+.sp-logo span{display:inline-block;opacity:0;transform:translateY(10px);animation:spup .8s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes spup{to{opacity:1;transform:none}}
+.sp-line{height:1px;width:0;margin:18px auto 12px;background:#b8925a;animation:spline .9s .75s ease forwards}
+@keyframes spline{to{width:150px}}
+.sp-ko,.sp-slo{opacity:0;animation:spfade .8s forwards}
+.sp-ko{font-size:12px;letter-spacing:.5em;margin-right:-.5em;color:#6b5f52;animation-delay:1.05s}
+.sp-slo{margin-top:22px;font:italic 300 13px Georgia,serif;letter-spacing:.06em;color:#8a6a3a;animation-delay:1.35s}
+@keyframes spfade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.sp-logo span,.sp-line,.sp-ko,.sp-slo{animation-duration:.01s;animation-delay:0s}.agec,.abar i{animation:none}}
 </style></head><body>
 <div class="bar">
   <span class="logo">ARDAUM</span>
@@ -141,6 +170,12 @@ const AX=[['M','매트','G','글로우'],['C','콤비','B','밸런스'],['S','�
 const MOIST_LOW=38;
 const skinLine=m=>{const oily=m.axes[0]==='G', dry=m.moist<MOIST_LOW;
   return oily?(dry?'겉은 윤기, 속은 건조한 피부':'겉도 속도 촉촉한 피부'):(dry?'겉도 속도 건조한 피부':'겉은 보송, 속은 촉촉한 피부')};
+// 유형별 한 줄(MBTI 설명처럼) — 12/11 명철 「피부유형 밑에 한줄설명」. 축이 예시라 문구도 예시, 좋고 나쁨 없이 성향만.
+const TYPE_LINE={MCSI:'보송한 결 속에 예민함을 숨긴 실내파',MCSO:'햇빛 아래서도 보송, 부위마다 다른 섬세파',MCTI:'보송하고 무던한, 부위마다 개성 있는 실내파',MCTO:'바람·햇빛에도 끄떡없는 보송 야외파',
+  MBSI:'고르게 보송한 결, 자극엔 먼저 반응하는 실내파',MBSO:'고르고 보송하지만 햇빛엔 섬세한 야외파',MBTI:'어디나 고르게 보송한, 무던한 실내파',MBTO:'고르게 보송하고 든든한 야외파',
+  GCSI:'윤기 속에 예민함이 숨은, 부위마다 다른 실내파',GCSO:'햇빛 아래 빛나지만 부위마다 섬세한 야외파',GCTI:'윤기 돌고 무던한, 부위마다 개성 있는 실내파',GCTO:'윤기와 활력이 넘치는 든든한 야외파',
+  GBSI:'고르게 윤기 나는, 자극엔 섬세한 실내파',GBSO:'고르게 빛나지만 햇빛엔 섬세한 야외파',GBTI:'어디나 고르게 윤기 나는 무던한 실내파',GBTO:'고르게 빛나고 든든한 야외파'};
+const typeLine=ax=>TYPE_LINE[ax]||'';
 const COND=[['pig','색소',-1],['wr','주름',-1],['moist','수분',1],['ela','탄력',1]];   // -1: 낮을수록 좋음
 // 메뉴 — 이름·비회원가·회원가는 심팀장 「관리사용 메뉴얼」(드라이브 ARDAUM (공유) > 프로그램 메뉴얼, 12/9 판) 초안. 원본엔 단위가 없어 만원으로 읽음. 시간(분)은 예시.
 // 회원가를 같이 보여 주는 건 공비서 샵 페이지의 「샵 회원가」 표시에서 배움(12/9). 트러블 카밍은 12/10 심팀장 답 「정상가 12, 회원가 6만원」. 메뉴 가격은 부가세 10% 포함(12/10 심팀장 답).
