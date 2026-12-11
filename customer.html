@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="b8fa32e487";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="e324dfd3ec";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>아르다움</title>
 <style>
@@ -439,11 +439,17 @@ function cHome(me){
     if(prev!=null){const diff=(cur-prev)*c[2]; t=diff>0?'<span class="up">지난번보다 좋아짐</span>':diff<0?'<span class="dn">지난번보다 내려감</span>':'유지 중'}
     return '<div class="ax"><b>'+c[1]+'</b> '+(prev!=null?prev+' → ':'')+cur+'<br>'+t+'</div>'}).join('')+'</div>'+(m.moist==null?'</div>':
     '<div style="margin-top:10px;font-size:15px">지금 내 피부는 <b>'+skinLine(m)+'</b></div><div class="muted" style="font-size:12px">유분 성향(글로우·매트)과 수분 측정값 하나를 합쳐 읽은 표현이에요 · 피부 속을 따로 잰 값은 아니에요</div></div>');
-  if(ms.length>1){const r=ms.slice(-6), mn=Math.min(...r.map(x=>x.age)), mx=Math.max(...r.map(x=>x.age)), sp=(mx-mn)||1;
-    const pts=r.map((x,i)=>[45+i*(275/(r.length-1)), 80-(x.age-mn)/sp*46]);
-    h+='<div class="card"><div class="lab">피부 나이 기록</div><svg viewBox="0 0 340 130"><line x1="30" y1="20" x2="30" y2="100" stroke="#e3d9c8"/><line x1="30" y1="100" x2="330" y2="100" stroke="#e3d9c8"/>'+
+  // 12/11 명철 「절대 나이 말고 상대 나이로 … 나이는 오르는데 피부가 저렇게 가파르게 줄어드는건 말이 안된다」
+  // → 측정 때의 실제 나이와 견준 차이(relAge)를 그린다. 눈금은 값에 맞춰 늘이지 않고 ±5세로 고정(넘으면 그만큼만 넓힘) — 작은 변화가 가파르게 보이지 않게
+  if(ms.length>1){const r=ms.slice(-6), v=r.map(x=>relAge(me,x,ms[0])), lo=Math.min(-5,Math.floor(Math.min(...v))), hi=Math.max(5,Math.ceil(Math.max(...v)));
+    const Y=t=>20+(hi-t)/(hi-lo)*80, sg=t=>(t>0?'+':t<0?'−':'')+Math.abs(t).toFixed(1), base=me.birth?'내 나이':'첫 측정';
+    const pts=r.map((x,i)=>[52+i*(268/(r.length-1)), Y(v[i])]);
+    h+='<div class="card"><div class="lab">피부 나이 기록 · '+(me.birth?'내 나이와 견준 차이':'첫 측정과 견준 차이')+'</div><svg viewBox="0 0 340 130" id="ageGraph" data-v="'+v.map(t=>t.toFixed(2)).join(',')+'"><line x1="30" y1="20" x2="30" y2="100" stroke="#e3d9c8"/>'+
+      '<line x1="30" y1="'+Y(0).toFixed(0)+'" x2="330" y2="'+Y(0).toFixed(0)+'" stroke="#cbbfa9" stroke-dasharray="3 3"/><text x="27" y="'+(Y(0)+3).toFixed(0)+'" font-size="9" fill="#6b5f52" text-anchor="end">0</text>'+
+      '<text x="27" y="'+(Y(hi)+3).toFixed(0)+'" font-size="9" fill="#a39683" text-anchor="end">+'+hi+'</text><text x="27" y="'+(Y(lo)+3).toFixed(0)+'" font-size="9" fill="#a39683" text-anchor="end">−'+Math.abs(lo)+'</text>'+
       '<polyline points="'+pts.map(q=>q[0].toFixed(0)+','+q[1].toFixed(0)).join(' ')+'" fill="none" stroke="#8a6a3a" stroke-width="3"/>'+
-      pts.map((q,i)=>'<circle cx="'+q[0].toFixed(0)+'" cy="'+q[1].toFixed(0)+'" r="4" fill="#8a6a3a"/><text x="'+q[0].toFixed(0)+'" y="'+(q[1]-9).toFixed(0)+'" font-size="11" fill="#6b5f52" text-anchor="middle">'+r[i].age.toFixed(1)+'</text><text x="'+q[0].toFixed(0)+'" y="116" font-size="10" fill="#6b5f52" text-anchor="middle">'+dlabel(r[i].date).split('(')[0]+'</text>').join('')+'</svg></div>';}
+      pts.map((q,i)=>'<circle cx="'+q[0].toFixed(0)+'" cy="'+q[1].toFixed(0)+'" r="4" fill="#8a6a3a"/><text x="'+q[0].toFixed(0)+'" y="'+(q[1]-9).toFixed(0)+'" font-size="11" fill="#6b5f52" text-anchor="middle">'+sg(v[i])+'</text><text x="'+q[0].toFixed(0)+'" y="116" font-size="10" fill="#6b5f52" text-anchor="middle">'+dlabel(r[i].date).split('(')[0]+'</text>').join('')+'</svg>'+
+      '<div class="muted" style="font-size:12px">0 = '+base+'와 같은 피부 나이 · 아래로 갈수록 더 젊은 피부 · 측정 기기 기준</div></div>';}
   return h;
 }
 // 고객 앱 예약 목록에서 뺄 메뉴 — 측정은 따로 예약받지 않는다(12/11 명철 「예약에 측정예약도 없애」). 측정 방식·횟수는 회의 뒤 정함.
@@ -602,6 +608,8 @@ function tickAge(){const el=document.getElementById('age');if(!el)return;const c
   const s=a[0]+'<small>세</small> '+a[1]+'<small>개월</small> '+a[2]+'<small>일</small>'; if(el.innerHTML!==s)el.innerHTML=s}
 setInterval(tickAge,1000);
 // 첫 측정 대비 변화(세) — 측정값끼리만. 두 측정 사이에 흐른 시간만큼 피부가 나이 든 몫은 빼고 본다 → +면 그만큼 젊어짐. 지금 시각과 무관(다음 측정 때만 바뀜)
+// 상대 피부 나이(세) = 측정한 피부 나이 − 그 측정 때의 실제 나이. 생일이 없으면 첫 측정을 0으로 본 변화(나이 든 몫은 뺌)
+function relAge(me,x,first){return me.birth?x.age-(mT(x)-new Date(me.birth+'T00:00').getTime())/YR:-ageGain(first,x)}
 function ageGain(first,m){return first.age+Math.max(0,mT(m)-mT(first))/YR-m.age}
 function afterCust(){const w=document.getElementById('who');if(w)w.innerHTML='<select onchange="db.me=this.value;save();ui.bk={};render()">'+db.customers.map(c=>'<option value="'+c.id+'"'+(c.id===db.me?' selected':'')+'>'+esc(c.name)+' 님으로 보기</option>').join('')+'</select>';bindSig();tickAge()}
 ui.mode='c';
