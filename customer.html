@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>아르다움</title>
 <style>
-*{box-sizing:border-box}
+﻿*{box-sizing:border-box}
 body{margin:0;background:#e9e2d6;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#3a322a;font-size:14px}
 button,select,input,textarea{font-family:inherit;font-size:13px}
 .bar{position:sticky;top:0;z-index:9;background:#2e2823;color:#f4ead9;display:flex;gap:8px;align-items:center;padding:8px 12px;flex-wrap:wrap}
@@ -112,7 +112,7 @@ td.bk.s-bad{border-left-color:#c46a52;background:#fbeae5;text-decoration:line-th
 .phone > .cta{margin:4px 0 12px}
 /* 12/11 유형 한 줄 · 지금 피부 한 줄 */
 .hero{flex-wrap:wrap}
-.tline{font-size:13px;font-weight:700;color:#3a322a;line-height:1.45;margin:4px 0 3px}
+.tline{word-break:keep-all;font-size:13px;font-weight:700;color:#3a322a;line-height:1.45;margin:4px 0 3px}
 .hero .hb{flex-basis:100%;border-top:1px solid #f0e8da;padding-top:10px;font-size:14px;color:#3a322a}
 .hero .hb b{color:#8a6a3a}
 /* 12/11 나이 카드 — 금빛 모래 배경(천천히 흐름) + 이번 나이 막대 + 다음 나이까지 + 흐른 초 */
@@ -405,7 +405,7 @@ function cHome(me){
   else{const dA=first.age-m.age;
     h+='<div class="card hero"><div class="hl"><div class="lab">나의 피부 나이</div><div class="big">'+m.age.toFixed(1)+'<small>세</small></div><div class="muted">'+dlabel(m.date)+' 측정<br>측정 기기 기준</div>'+
       (ms.length>1?'<div class="cmp">첫 측정 대비 <b class="'+(dA>=0?'up':'dn')+'">'+(dA>=0?'−':'+')+Math.abs(dA).toFixed(1)+'세</b></div>':'')+'</div>'+
-      '<div class="hr"><div class="lab">나의 피부 유형</div><div class="type">'+esc(m.axes)+'</div><div class="tline">'+esc(typeLine(m.axes))+'</div><div class="muted">'+AX.map((a,i)=>m.axes[i]===a[0]?a[1]:a[3]).join(' · ')+'</div></div>'+
+      '<div class="hr"><div class="lab">나의 피부 유형</div><div class="type">'+esc(m.axes)+'</div><div class="muted">'+AX.map((a,i)=>m.axes[i]===a[0]?a[1]:a[3]).join(' · ')+'</div><div class="tline">'+esc(typeLine(m.axes))+'</div></div>'+
       // 12/11 명철 「피부유형 밑에 한줄설명(촉촉해보이지만 속은 건조한 …) 기재해줘, 그것도 핵심」 — 유형 한 줄 + 지금 피부 한 줄(수분값이 있을 때)
       (m.moist!=null?'<div class="hb">지금 내 피부는 <b>'+skinLine(m)+'</b></div>':'')+'</div>';}
   // 주 버튼은 하나 — 예약이 있으면 「예약 확인」, 없으면 「관리 예약하기」.
@@ -416,9 +416,11 @@ function cHome(me){
     '<div class="li go" onclick="ui.ctab=\'book\';ui.btab=\'mine\';render()"><span>다가오는 예약</span><span>'+(next?'<b>'+dlabel(next.date)+' '+next.time+'</b>':'<span class="muted">없음</span>')+' ›</span></div></div>';
   // 실제 나이 시계(명철 「나이가 올라가는 도발적인 것」) — 소수점 여덟 자리 대신 「○세 ○개월 ○일」 + 오늘 흐른 시:분:초
   // 12/11 명철 「오늘만 14시간 몇분 지나요 하는건 그냥 오늘 시간 알려주는거잖아」 → 오늘 시각 대신 ① 이번 나이가 얼마나 지났는지 막대 ② 다음 나이까지 남은 시간 ③ 태어나서 흐른 초를 1초마다
-  h+='<div class="card dark agec"><div class="lab">지금 이 순간, 나의 실제 나이</div><div class="clock" id="age">–</div>'+
+  // 12/11 명철 「나의 실제 나이를 왜 보여줘.. 피부나이가 흐르는 상황을 보여줘야지」「1,000,000,000초 같은 안 와닿는 건 이미 싫다고 했자나」
+  // → 실제 나이·흐른 초는 뺐다. 마지막 측정 피부 나이에 측정 뒤 지난 시간을 더해 「지금 피부 나이」가 흐르는 모습 + 다음 피부 나이까지 남은 시간(일·시:분:초)
+  if(m)h+='<div class="card dark agec" data-age="'+m.age+'" data-date="'+m.date+'"><div class="lab">지금 이 순간에도, 나의 피부 나이</div><div class="clock" id="age">–</div>'+
     '<div class="abar"><i id="ageBar"></i></div><div class="tick" id="ageNext">&nbsp;</div>'+
-    '<div class="secs">태어난 날부터 흐른 시간 <b id="ageS">–</b>초 <span style="opacity:.7">(태어난 시각을 몰라 그날 0시부터 셈)</span></div></div>';   // 12/11 이안: 생년월일만 있어 초 단위는 0시 기준 — 기준을 밝힌다
+    '<div class="secs">'+dlabel(m.date)+' 측정한 '+m.age.toFixed(1)+'세에서 시간이 흐른 만큼 · 관리 효과는 다음 측정 때 반영돼요</div></div>';
   if(!ms.length)return h;
   h+='<button class="more" onclick="ui.homeAll=!ui.homeAll;render()">'+(ui.homeAll?'전체 기록 접기 ︿':'전체 기록 ›')+'</button>';
   if(!ui.homeAll)return h;
@@ -583,15 +585,16 @@ function ageParts(birth,now){const b=new Date(birth+'T00:00'),today=new Date(now
   let k=(today.getFullYear()-b.getFullYear())*12+(today.getMonth()-b.getMonth()); if(at(k)>today)k--;
   return [Math.floor(k/12),k%12,Math.round((today-at(k))/864e5)]}
 const p2=n=>String(n).padStart(2,'0');
-function tickAge(){const el=document.getElementById('age');if(!el)return;const me=C(db.me);if(!me||!me.birth)return;const now=new Date(),a=ageParts(me.birth,now);
+// 피부 나이 시계(12/11) — 측정값(소수 세)에 측정일 0시부터 지난 시간을 더한다. 세·개월·일은 1년 = 365.2425일, 1개월 = 1/12년으로 나눈다
+const YR=365.2425*864e5;
+function skinNow(age,date,now){return age+(now-new Date(date+'T00:00'))/YR}
+function skinParts(v){const y=Math.floor(v), mf=(v-y)*12, mo=Math.floor(mf);return [y,mo,Math.floor((mf-mo)*YR/12/864e5)]}
+function tickAge(){const el=document.getElementById('age');if(!el)return;const card=el.closest('.agec');if(!card)return;
+  const now=new Date(), v=skinNow(+card.dataset.age,card.dataset.date,now), a=skinParts(v);
   el.innerHTML=a[0]+'<small>세</small> '+a[1]+'<small>개월</small> '+a[2]+'<small>일</small>';
-  // 이번 생일 ~ 다음 생일 사이 어디쯤인지(2/29생은 그해 2월 말일), 다음 나이까지 남은 일·시:분:초, 태어나서 흐른 초
-  const b=new Date(me.birth+'T00:00'), bd=y=>new Date(y,b.getMonth(),Math.min(b.getDate(),new Date(y,b.getMonth()+1,0).getDate()));
-  let last=bd(now.getFullYear()); if(last>now)last=bd(now.getFullYear()-1); const nx=bd(last.getFullYear()+1);
-  const bar=document.getElementById('ageBar'); if(bar)bar.style.width=((now-last)/(nx-last)*100).toFixed(2)+'%';
-  const left=Math.max(0,Math.floor((nx-now)/1000)), nt=document.getElementById('ageNext');
-  if(nt)nt.innerHTML=(a[0]+1)+'세까지 <b>'+Math.floor(left/86400)+'일 '+p2(Math.floor(left%86400/3600))+':'+p2(Math.floor(left%3600/60))+':'+p2(left%60)+'</b> 남았어요';
-  const s=document.getElementById('ageS'); if(s)s.textContent=Math.floor((now-b)/1000).toLocaleString()}
+  const bar=document.getElementById('ageBar'); if(bar)bar.style.width=((v-Math.floor(v))*100).toFixed(2)+'%';
+  const left=Math.max(0,Math.floor((Math.floor(v)+1-v)*YR/1000)), nt=document.getElementById('ageNext');
+  if(nt)nt.innerHTML='피부 나이 '+(a[0]+1)+'세까지 <b>'+Math.floor(left/86400)+'일 '+p2(Math.floor(left%86400/3600))+':'+p2(Math.floor(left%3600/60))+':'+p2(left%60)+'</b>'}
 setInterval(tickAge,1000);
 function afterCust(){const w=document.getElementById('who');if(w)w.innerHTML='<select onchange="db.me=this.value;save();ui.bk={};render()">'+db.customers.map(c=>'<option value="'+c.id+'"'+(c.id===db.me?' selected':'')+'>'+esc(c.name)+' 님으로 보기</option>').join('')+'</select>';bindSig();tickAge()}
 ui.mode='c';
