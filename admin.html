@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="3097ddc0d9";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="b8fa32e487";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>아르다움 관리자</title>
 <style>
@@ -482,12 +482,12 @@ function aNewCust(){const n=document.getElementById('nc_n').value.trim();if(!n){
 function aMeasure(){const g=id=>{const v=parseFloat(document.getElementById(id).value);return isNaN(v)?null:v}, m={cust:ui.cust,date:document.getElementById('m_date').value||TODAY,axes:[0,1,2,3].map(i=>document.getElementById('ax'+i).value).join(''),age:g('m_age'),pig:g('m_pig'),wr:g('m_wr'),moist:g('m_moist'),ela:g('m_ela')};
   if(m.age==null){alert('피부 나이를 넣어 주세요. 기기에 없는 항목은 비워 둬도 돼요.');return}
   // 12/11 이안: 내일 날짜로 넣어도 저장돼 고객 피부 나이 시계가 거꾸로 갔다 → 미래 날짜 막기. 오늘 잰 값은 저장한 시각(ts)부터 흐르게
-  TODAY=fmt(new Date()); const tm=(document.getElementById('m_time')||{}).value||'', ts=tm?new Date(m.date+'T'+tm).getTime():(m.date===TODAY?Date.now():NaN);
+  TODAY=fmt(new Date()); const tm=(document.getElementById('m_time')||{}).value||'', ts=tm?new Date(m.date+'T'+tm).getTime():(m.date===TODAY?Math.floor(Date.now()/6e4)*6e4:NaN);   // 12/11 이안: 비워 둔 시각은 분 단위로 — 초가 붙으면 같은 분을 직접 넣어도 정정이 안 됐다
   if(isNaN(ts)){alert('측정 시각을 넣어 주세요. 지난 날짜는 실제로 잰 시각이 있어야 피부 나이 시계가 맞게 흘러요.');return}
   if(m.date>TODAY||(ts&&ts>Date.now())){alert('측정 날짜·시각이 지금보다 뒤예요. 확인해 주세요.');return}
   if(!isNaN(ts))m.ts=ts;
   // 12/11 이안: 같은 날 오전·오후 측정이 서로 덮어써 첫 기록이 사라졌다 → 같은 날도 시각이 다르면 따로 남긴다(같은 날·같은 시각만 고친 값으로 바꿈)
-  db.measures=db.measures.filter(x=>!(x.cust===m.cust&&x.date===m.date&&mT(x)===mT(m)));db.measures.push(m);noti(ui.cust,'측정 결과','새 피부 측정 결과가 마이페이지에 올라왔어요.');render()}
+  db.measures=db.measures.filter(x=>!(x.cust===m.cust&&x.date===m.date&&Math.floor(mT(x)/6e4)===Math.floor(mT(m)/6e4)));db.measures.push(m);noti(ui.cust,'측정 결과','새 피부 측정 결과가 마이페이지에 올라왔어요.');render()}
 // 잔액을 손으로 고치는 버튼은 두지 않는다 — 잔액은 방문 완료(회원권 차감)로만 줄어든다
 function passSell(){const t=TIER(document.getElementById('np').value), c=C(ui.cust);
   c.passes.push({tier:t.id,name:t.name,paid:t.paid,bal:t.paid,buy:TODAY,exp:fmt(addMon(new Date(),t.mon))});
