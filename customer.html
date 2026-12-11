@@ -418,7 +418,7 @@ function cHome(me){
   // 12/11 명철 「오늘만 14시간 몇분 지나요 하는건 그냥 오늘 시간 알려주는거잖아」 → 오늘 시각 대신 ① 이번 나이가 얼마나 지났는지 막대 ② 다음 나이까지 남은 시간 ③ 태어나서 흐른 초를 1초마다
   h+='<div class="card dark agec"><div class="lab">지금 이 순간, 나의 실제 나이</div><div class="clock" id="age">–</div>'+
     '<div class="abar"><i id="ageBar"></i></div><div class="tick" id="ageNext">&nbsp;</div>'+
-    '<div class="secs">태어나서 흐른 시간 <b id="ageS">–</b>초</div></div>';
+    '<div class="secs">태어난 날부터 흐른 시간 <b id="ageS">–</b>초 <span style="opacity:.7">(태어난 시각을 몰라 그날 0시부터 셈)</span></div></div>';   // 12/11 이안: 생년월일만 있어 초 단위는 0시 기준 — 기준을 밝힌다
   if(!ms.length)return h;
   h+='<button class="more" onclick="ui.homeAll=!ui.homeAll;render()">'+(ui.homeAll?'전체 기록 접기 ︿':'전체 기록 ›')+'</button>';
   if(!ui.homeAll)return h;
