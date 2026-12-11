@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="2ad38f390f";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="d3cf2c8603";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>아르다움 관리자</title>
 <style>
@@ -478,6 +478,7 @@ function aMeasure(){const g=id=>{const v=parseFloat(document.getElementById(id).
   if(m.age==null){alert('피부 나이를 넣어 주세요. 기기에 없는 항목은 비워 둬도 돼요.');return}
   // 12/11 이안: 내일 날짜로 넣어도 저장돼 고객 피부 나이 시계가 거꾸로 갔다 → 미래 날짜 막기. 오늘 잰 값은 저장한 시각(ts)부터 흐르게
   TODAY=fmt(new Date()); const tm=(document.getElementById('m_time')||{}).value||'', ts=tm?new Date(m.date+'T'+tm).getTime():(m.date===TODAY?Date.now():NaN);
+  if(isNaN(ts)){alert('측정 시각을 넣어 주세요. 지난 날짜는 실제로 잰 시각이 있어야 피부 나이 시계가 맞게 흘러요.');return}
   if(m.date>TODAY||(ts&&ts>Date.now())){alert('측정 날짜·시각이 지금보다 뒤예요. 확인해 주세요.');return}
   if(!isNaN(ts))m.ts=ts;
   db.measures=db.measures.filter(x=>!(x.cust===m.cust&&x.date===m.date));db.measures.push(m);noti(ui.cust,'측정 결과','새 피부 측정 결과가 마이페이지에 올라왔어요.');render()}
