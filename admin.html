@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="d3cf2c8603";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="57d5e35689";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>아르다움 관리자</title>
 <style>
@@ -115,15 +115,18 @@ td.bk.s-bad{border-left-color:#c46a52;background:#fbeae5;text-decoration:line-th
 .tline{word-break:keep-all;font-size:13px;font-weight:700;color:#3a322a;line-height:1.45;margin:4px 0 3px}
 .hero .hb{flex-basis:100%;border-top:1px solid #f0e8da;padding-top:10px;font-size:14px;color:#3a322a}
 .hero .hb b{color:#8a6a3a}
-/* 12/11 나이 카드 — 금빛 모래 배경(천천히 흐름) + 이번 나이 막대 + 다음 나이까지 + 흐른 초 */
+/* 12/11 나이 카드 — 금빛 모래 배경(천천히 흐름) + 세·개월·일 + 흘러가는 모래알 */
 .agec{position:relative;isolation:isolate;overflow:hidden;background:#2e2823 var(--agebg,none) right center/cover no-repeat;animation:agedrift 40s ease-in-out infinite alternate}
 .agec::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(46,40,35,.92) 0%,rgba(46,40,35,.55) 65%,rgba(46,40,35,.1) 100%);pointer-events:none}
 .agec>*{position:relative;z-index:1}
 @keyframes agedrift{from{background-position:right 0% center}to{background-position:right 30% center}}
-.abar{height:4px;border-radius:2px;background:rgba(244,234,217,.18);margin:12px 0 6px;overflow:hidden}
-.abar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#b8925a,#f1d9a8,#b8925a);background-size:200% 100%;animation:shimmer 2.4s linear infinite;transition:width 1s linear}
-@keyframes shimmer{from{background-position:200% 0}to{background-position:0 0}}
-.agec .tick{color:#e9cfa0;font-size:13px}.agec .tick b{font-variant-numeric:tabular-nums;font-weight:600}
+/* 12/11 명철 「피부 나이가 조금씩 흐르는 모션」 — 숫자 대신 금빛 모래알이 결을 따라 천천히 흘러간다 */
+.sand{position:relative;height:30px;margin:10px 0 4px;overflow:hidden;
+  background:linear-gradient(90deg,transparent,rgba(241,217,168,.35) 30%,rgba(241,217,168,.35) 70%,transparent) center/100% 1px no-repeat}
+.sand i{position:absolute;left:-6px;top:50%;width:3px;height:3px;border-radius:50%;background:#f1d9a8;box-shadow:0 0 6px 1px rgba(241,217,168,.7);opacity:0;
+  animation:grain var(--s) linear var(--d) infinite;transform:translate(var(--x),0)}
+.sand i:nth-child(3n){width:2px;height:2px}.sand i:nth-child(4n){background:#d8b57a}
+@keyframes grain{0%{opacity:0;transform:translate(0,-9px)}15%{opacity:.95}50%{transform:translate(170px,4px)}85%{opacity:.8}100%{opacity:0;transform:translate(360px,-3px)}}
 .secs{margin-top:6px;font-size:12px;color:#b9ab95}.secs b{color:#f4ead9;font-variant-numeric:tabular-nums;font-weight:600}
 /* 12/11 로딩 화면 */
 #splash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#faf6ef var(--splashbg,none) center/cover no-repeat;transition:opacity .7s ease}
@@ -138,7 +141,7 @@ td.bk.s-bad{border-left-color:#c46a52;background:#fbeae5;text-decoration:line-th
 .sp-ko{font-size:12px;letter-spacing:.5em;margin-right:-.5em;color:#6b5f52;animation-delay:1.05s}
 .sp-slo{margin-top:22px;font:italic 300 13px Georgia,serif;letter-spacing:.06em;color:#8a6a3a;animation-delay:1.35s}
 @keyframes spfade{to{opacity:1}}
-@media (prefers-reduced-motion:reduce){.sp-logo span,.sp-line,.sp-ko,.sp-slo{animation-duration:.01s;animation-delay:0s}.agec,.abar i{animation:none}}
+@media (prefers-reduced-motion:reduce){.sp-logo span,.sp-line,.sp-ko,.sp-slo{animation-duration:.01s;animation-delay:0s}.agec,.sand i{animation:none}.sand i{opacity:.6;transform:translate(calc(var(--x)*3.4),0)}}
 </style></head><body>
 <div class="bar">
   <span class="logo">ARDAUM</span>
