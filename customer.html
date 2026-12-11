@@ -283,7 +283,13 @@ function fixStaff(d){const ids=STAFF.map(s=>s.id); d.staff=STAFF.map(s=>({...s,d
   (d.bookings||[]).forEach(b=>{if(ids.includes(b.staff))return; const st=toMin(b.time),ln=((d.services||[]).find(v=>v.id===b.svc)||{min:60}).min;
     const ok=ids.find(sid=>!(d.bookings||[]).some(x=>x!==b&&x.staff===sid&&x.date===b.date&&x.status!=='취소'&&x.status!=='노쇼'&&toMin(x.time)<st+ln&&st<toMin(x.time)+((d.services||[]).find(v=>v.id===x.svc)||{min:60}).min));
     b.staff=ok||ids[0]}); return d}
-function tidy(d){fixStaff(d); if(DEPOSIT)return d; const n=new Date(), ts=fmt(n)+' '+pad(n.getHours())+':'+pad(n.getMinutes());
+// 12/11 이안: 메뉴 목록도 저장분에 들어 있어 옛 브라우저엔 새로 넣은 메뉴(생크림필)가 안 보였다 → 저장분에 없는 기본 메뉴만 원래 순서 자리에 끼운다.
+// 있는 메뉴(관리자가 고친 값·직접 추가한 메뉴)는 건드리지 않는다. 관리자에 메뉴 삭제 기능이 없어 「지운 걸 되살림」 걱정은 없다.
+function addNewServices(d){d.services=d.services||[];
+  SERVICES.forEach((s,i)=>{if(d.services.some(x=>x.id===s.id))return;
+    const prev=SERVICES.slice(0,i).reverse().find(p=>d.services.some(x=>x.id===p.id));
+    d.services.splice(prev?d.services.findIndex(x=>x.id===prev.id)+1:d.services.length,0,{...s})}); return d}
+function tidy(d){fixStaff(d); addNewServices(d); if(DEPOSIT)return d; const n=new Date(), ts=fmt(n)+' '+pad(n.getHours())+':'+pad(n.getMinutes());
   d.bookings.forEach(b=>{if(b.status!=='예약금 대기')return; b.status='확정';b.paid=true;b.dep=0;
     (d.notis=d.notis||[]).unshift({ts,cust:b.cust,kind:'예약 확정',text:dlabel(b.date)+' '+b.time+' 예약이 확정됐어요. 예약금은 받지 않아요.'})});
   // 앞선 판이 알림 없이 확정으로만 바꿔 둔 예약: 「예약금 안내」는 있는데 같은 예약의 「예약 확정」 알림이 없으면 채운다
