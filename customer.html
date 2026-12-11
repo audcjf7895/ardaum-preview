@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="857ca8864e";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="f01ea6d837";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>아르다움</title>
 <style>
@@ -418,7 +418,7 @@ function cHome(me){
   // 12/11 명철 「오늘만 14시간 몇분 지나요 하는건 그냥 오늘 시간 알려주는거잖아」 → 오늘 시각 대신 ① 이번 나이가 얼마나 지났는지 막대 ② 다음 나이까지 남은 시간 ③ 태어나서 흐른 초를 1초마다
   // 12/11 명철 「나의 실제 나이를 왜 보여줘.. 피부나이가 흐르는 상황을 보여줘야지」「1,000,000,000초 같은 안 와닿는 건 이미 싫다고 했자나」
   // → 실제 나이·흐른 초는 뺐다. 마지막 측정 피부 나이에 측정 뒤 지난 시간을 더해 「지금 피부 나이」가 흐르는 모습 + 다음 피부 나이까지 남은 시간(일·시:분:초)
-  if(m)h+='<div class="card dark agec" data-age="'+m.age+'" data-date="'+m.date+'"><div class="lab">지금 이 순간에도, 나의 피부 나이</div><div class="clock" id="age">–</div>'+
+  if(m)h+='<div class="card dark agec" data-age="'+m.age+'" data-date="'+m.date+'" data-ts="'+(m.ts||'')+'"><div class="lab">지금 이 순간에도, 나의 피부 나이</div><div class="clock" id="age">–</div>'+
     '<div class="abar"><i id="ageBar"></i></div><div class="tick" id="ageNext">&nbsp;</div>'+
     '<div class="secs">'+dlabel(m.date)+' 측정한 '+m.age.toFixed(1)+'세에서 시간이 흐른 만큼 · 관리 효과는 다음 측정 때 반영돼요</div></div>';
   if(!ms.length)return h;
@@ -587,10 +587,10 @@ function ageParts(birth,now){const b=new Date(birth+'T00:00'),today=new Date(now
 const p2=n=>String(n).padStart(2,'0');
 // 피부 나이 시계(12/11) — 측정값(소수 세)에 측정일 0시부터 지난 시간을 더한다. 세·개월·일은 1년 = 365.2425일, 1개월 = 1/12년으로 나눈다
 const YR=365.2425*864e5;
-function skinNow(age,date,now){return age+(now-new Date(date+'T00:00'))/YR}
+function skinNow(age,date,now,ts){const t0=ts?+ts:new Date(date+'T00:00').getTime();return age+Math.max(0,now-t0)/YR}   // 12/11 이안: 측정 시각(ts)이 있으면 그때부터, 미래 날짜면 흐르지 않게
 function skinParts(v){const y=Math.floor(v), mf=(v-y)*12, mo=Math.floor(mf);return [y,mo,Math.floor((mf-mo)*YR/12/864e5)]}
 function tickAge(){const el=document.getElementById('age');if(!el)return;const card=el.closest('.agec');if(!card)return;
-  const now=new Date(), v=skinNow(+card.dataset.age,card.dataset.date,now), a=skinParts(v);
+  const now=new Date(), v=skinNow(+card.dataset.age,card.dataset.date,now,card.dataset.ts), a=skinParts(v);
   el.innerHTML=a[0]+'<small>세</small> '+a[1]+'<small>개월</small> '+a[2]+'<small>일</small>';
   const bar=document.getElementById('ageBar'); if(bar)bar.style.width=((v-Math.floor(v))*100).toFixed(2)+'%';
   const left=Math.max(0,Math.floor((Math.floor(v)+1-v)*YR/1000)), nt=document.getElementById('ageNext');
