@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="73a50dcbe6";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="7cc5fef1be";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>아르다움</title>
 <style>
@@ -277,7 +277,7 @@ const priceFor=(c,s,date)=>isMember(c,date)?(s.mprice!=null?s.mprice:s.price):s.
 const STAFF=[{id:'s1',name:'정하윤',role:'센터장',days:[2,3,4,5,6]},{id:'s2',name:'박서연',role:'케어실장',days:[2,3,4,5,6]}];
 function seed(){
   const d=n=>fmt(addDays(new Date(),n));
-  const db={me:'c1',seq:100,rev:6,
+  const db={me:'c1',seq:100,rev:7,
     // 직급은 주환이형 11/27 단톡 「현장 직급 체계」(센터장·케어실장·케어사). 이름은 가짜.
         staff:STAFF.map(s=>({...s,days:[...s.days]})),
     services:SERVICES.map(s=>({...s})),
@@ -374,10 +374,14 @@ const isSeedMeasure=m=>m.cust==='c1'&&!m.ts&&SEED_ROWS.some(r=>r[0]===m.age&&r[1
 // 웜톤이 채워진 기록은 측정 시각이 그 전이다. 14:11:41~14:28 에 새 화면으로 직접 넣은 웜톤 기록도 ? 가 된다 — 거꾸로 웜톤을 지어내는 것보다 안전한 쪽.
 const NEW_AX_AT=new Date('2026-12-18T14:28:00+09:00').getTime()
 // 12/18 이안 재지적 2: 직전 판(297a7ac)이 rev 3 을 남겨 고친 기준(측정 시각)이 안 돌았다 → rev 4 로 올리고, 첫 판을 거친 저장분(rev 2·3) 모두 다시 본다(같은 규칙이라 두 번 돌아도 결과 같음)
-function toRev3(d){if((d.rev||0)>=6)return d; const was=(d.rev||0); d.rev=6; if(was<2)return d;
+// 12/18 이안 5: 12/11 판도 ts 없이 저장해 값만으론 시작 데이터와 못 가른다 → 브라우저 단위로 가른다.
+// 옛 시작 데이터(MCSI)로 시작한 브라우저는 첫 판이 김아름 예시를 WBMF 로 바꿨다 — 그런 행이 하나라도 있으면 그 브라우저의 WOMF 는 전부 옮긴 기록(예외 없음).
+// 새 시작 데이터(WOMF)로 시작한 브라우저엔 옛 기록이 없었으니 예시 다섯 줄을 그대로 둔다.
+const oldSeedBrowser=d=>(d.measures||[]).some(m=>isSeedMeasure(m)&&/^[W?]BMF$/.test(String(m.axes||'')));
+function toRev3(d){if((d.rev||0)>=7)return d; const was=(d.rev||0); d.rev=7; if(was<2)return d; const oldB=oldSeedBrowser(d);
   // 12/18 이안 재지적: 날짜(12/18 전)로 가르면 12/18 오전에 옛 축으로 잰 기록이 빠진다 → 측정 시각(mT — ts, 없으면 그날 0시)이 첫 판 배포(12/18 14:11) 전이면 옛 축 기록
   (d.measures||[]).forEach(m=>{const a=String(m.axes||''); if(a[0]!=='W'||!(mT(m)<NEW_AX_AT))return;
-    if(a==='WOMF'&&isSeedMeasure(m))return; m.axes='?'+a.slice(1)}); return d}
+    if(!oldB&&a==='WOMF'&&isSeedMeasure(m))return; m.axes='?'+a.slice(1)}); return d}
 // 옛 화면이 열린 채 남아 rev 2 뒤에 옛 축(M/G…)으로 넣은 기록도 늘 옮긴다(rev 와 상관없이, 톤은 ?)
 function oldAxesAlways(d){(d.measures||[]).forEach(m=>{if(/^[MG][CB][ST][IO]$/.test(String(m.axes||'')))m.axes=fromOldAxes(m)}); return d}
 function tidy(d){fixStaff(d); addNewServices(d); toRev2(d); toRev3(d); oldAxesAlways(d); fixSeedLunch(d); if(DEPOSIT)return d; const n=new Date(), ts=fmt(n)+' '+pad(n.getHours())+':'+pad(n.getMinutes());
