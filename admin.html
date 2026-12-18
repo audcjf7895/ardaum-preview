@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="09fc483517";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="33f981d615";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>아르다움 관리자</title>
 <style>
@@ -275,7 +275,7 @@ const priceFor=(c,s,date)=>isMember(c,date)?(s.mprice!=null?s.mprice:s.price):s.
 const STAFF=[{id:'s1',name:'정하윤',role:'센터장',days:[2,3,4,5,6]},{id:'s2',name:'박서연',role:'케어실장',days:[2,3,4,5,6]}];
 function seed(){
   const d=n=>fmt(addDays(new Date(),n));
-  const db={me:'c1',seq:100,rev:4,
+  const db={me:'c1',seq:100,rev:5,
     // 직급은 주환이형 11/27 단톡 「현장 직급 체계」(센터장·케어실장·케어사). 이름은 가짜.
         staff:STAFF.map(s=>({...s,days:[...s.days]})),
     services:SERVICES.map(s=>({...s})),
@@ -365,13 +365,18 @@ function toRev2(d){if((d.rev||0)>=2)return d; d.rev=2;
 // 새 축은 12/18 앱에 처음 들어갔으니 측정일이 12/18 전인 W 기록은 옛 기록을 옮긴 것 → 톤 미측정(?). 단 시작 데이터 김아름(WOMF, 예시 나이값)은 그대로.
 // 한계: 첫 판이 떠 있던 12/18 오후에 관리자가 지난 날짜로 직접 넣은 웜톤 기록도 ? 가 된다(시제품 가짜 데이터라 이쪽을 택함).
 const SEED_AGES=[33.5,32.8,32.3,31.8,31.4];
-const NEW_AX_AT=new Date('2026-12-18T14:11:00+09:00').getTime();   // 새 축이 처음 공개판에 들어간 시각(644dd80)
+// 12/18 이안 재지적 3: 14:11(커밋 시각)로 자르면 그 뒤 옛 화면으로 넣은 기록이 빠진다. 웜톤을 채운 첫 판 코드가 돌 수 있었던 마지막 때 =
+// 고친 판(dbe33a3) 공개 05:17:59Z(14:17:59, gh run) + 캐시 max-age 600초 = 14:27:59. 첫 판은 저장분마다 처음 열 때 한 번만 옮겼으니(rev 표시),
+// 웜톤이 채워진 기록은 측정 시각이 그 전이다. 14:11:41~14:28 에 새 화면으로 직접 넣은 웜톤 기록도 ? 가 된다 — 거꾸로 웜톤을 지어내는 것보다 안전한 쪽.
+const NEW_AX_AT=new Date('2026-12-18T14:28:00+09:00').getTime()
 // 12/18 이안 재지적 2: 직전 판(297a7ac)이 rev 3 을 남겨 고친 기준(측정 시각)이 안 돌았다 → rev 4 로 올리고, 첫 판을 거친 저장분(rev 2·3) 모두 다시 본다(같은 규칙이라 두 번 돌아도 결과 같음)
-function toRev3(d){if((d.rev||0)>=4)return d; const was=(d.rev||0); d.rev=4; if(was<2)return d;
+function toRev3(d){if((d.rev||0)>=5)return d; const was=(d.rev||0); d.rev=5; if(was<2)return d;
   // 12/18 이안 재지적: 날짜(12/18 전)로 가르면 12/18 오전에 옛 축으로 잰 기록이 빠진다 → 측정 시각(mT — ts, 없으면 그날 0시)이 첫 판 배포(12/18 14:11) 전이면 옛 축 기록
   (d.measures||[]).forEach(m=>{const a=String(m.axes||''); if(a[0]!=='W'||!(mT(m)<NEW_AX_AT))return;
     if(m.cust==='c1'&&a==='WOMF'&&SEED_AGES.includes(m.age))return; m.axes='?'+a.slice(1)}); return d}
-function tidy(d){fixStaff(d); addNewServices(d); toRev2(d); toRev3(d); fixSeedLunch(d); if(DEPOSIT)return d; const n=new Date(), ts=fmt(n)+' '+pad(n.getHours())+':'+pad(n.getMinutes());
+// 옛 화면이 열린 채 남아 rev 2 뒤에 옛 축(M/G…)으로 넣은 기록도 늘 옮긴다(rev 와 상관없이, 톤은 ?)
+function oldAxesAlways(d){(d.measures||[]).forEach(m=>{if(/^[MG][CB][ST][IO]$/.test(String(m.axes||'')))m.axes=fromOldAxes(m)}); return d}
+function tidy(d){fixStaff(d); addNewServices(d); toRev2(d); toRev3(d); oldAxesAlways(d); fixSeedLunch(d); if(DEPOSIT)return d; const n=new Date(), ts=fmt(n)+' '+pad(n.getHours())+':'+pad(n.getMinutes());
   d.bookings.forEach(b=>{if(b.status!=='예약금 대기')return; b.status='확정';b.paid=true;b.dep=0;
     (d.notis=d.notis||[]).unshift({ts,cust:b.cust,kind:'예약 확정',text:dlabel(b.date)+' '+b.time+' 예약이 확정됐어요. 예약금은 받지 않아요.'})});
   // 앞선 판이 알림 없이 확정으로만 바꿔 둔 예약: 「예약금 안내」는 있는데 같은 예약의 「예약 확정」 알림이 없으면 채운다
