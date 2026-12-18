@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="e1205df429";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARDAUM"><link rel="apple-touch-icon" href="icon-180.png?v=3"><script>(function(){var V="8d3ec4a232";function c(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V&&location.search.indexOf("v="+t)<0)location.replace(location.pathname+"?v="+t+location.hash)}).catch(function(){})}c();document.addEventListener("visibilitychange",function(){if(!document.hidden)c()})})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>아르다움</title>
 <style>
@@ -183,13 +183,15 @@ const MOIST_LOW=38;   // 수분 경계(예시) — 이보다 낮으면 F
 const BASE_TYPE={OLH:['촉촉한 지성','겉도 속도 촉촉한 피부'],OLF:['수부지','겉은 윤기, 속은 건조한 피부'],OMH:['촉촉한 복합성','T존은 윤기, 볼은 보송한 피부'],OMF:['수분 부족 복합성','T존은 번들, 볼은 당기는 피부'],
   BMH:['속은 촉촉한 건성','겉은 보송, 속은 촉촉한 피부'],BMF:['수분 부족 건성','겉도 속도 건조한 피부'],BLH:['촉촉한 역복합성','볼이 T존보다 윤기 있는 피부'],BLF:['수분 부족 역복합성','볼은 윤기, 속은 건조한 피부']};
 const baseOf=ax=>BASE_TYPE[String(ax||'').slice(1,4)]||['',''];
-const typeName=ax=>{const b=baseOf(ax);return b[0]?(ax[0]==='C'?'쿨톤 ':'웜톤 ')+b[0]:''};
+const typeName=ax=>{const b=baseOf(ax);return b[0]?({W:'웜톤 ',C:'쿨톤 '}[ax[0]]||'')+b[0]:''};
+// 글자 하나의 이름 — 옛 기록을 옮겨 톤을 안 잰 경우(?)는 「톤 미측정」
+const axName=(ax,i)=>{const a=AX[i], ch=String(ax||'')[i]; return ch===a[0]?a[1]:ch===a[2]?a[3]:(i===0?'톤 미측정':'미측정')};
 const typeLine=ax=>baseOf(ax)[1];
 // 「지금 내 피부는 …」 — 유분 두 글자 + 이번 수분값(있으면 값으로, 없으면 넷째 글자)
 const skinLine=m=>{const ax=String(m.axes||''), h=m.moist!=null?(m.moist<MOIST_LOW?'F':'H'):ax[3]; return (BASE_TYPE[ax.slice(1,3)+h]||['',''])[1]};
-// 옛 축(M/G·C/B·S/T·I/O) 기록을 새 축으로 — 톤은 옛 기록에 없어 W, T존 = 첫 글자(G 윤기/M 보송), 볼 = 콤비(C)면 T존과 반대 쪽 대신 매트, 밸런스(B)면 T존과 같게, 수분 = 측정값
+// 옛 축(M/G·C/B·S/T·I/O) 기록을 새 축으로 — 톤은 옛 기록에 없어 ?(톤 미측정, 12/18 이안: W 로 채우면 웜톤으로 단정됨), T존 = 첫 글자(G 윤기/M 보송), 볼 = 콤비(C)면 T존과 반대 쪽 대신 매트, 밸런스(B)면 T존과 같게, 수분 = 측정값
 const fromOldAxes=m=>{const a=String(m.axes||''); if(!/^[MG][CB][ST][IO]$/.test(a))return a; const T=a[0]==='G'?'O':'B', U=a[1]==='C'?'M':(a[0]==='G'?'L':'M');
-  return 'W'+T+U+(m.moist!=null?(m.moist<MOIST_LOW?'F':'H'):'H')};
+  return '?'+T+U+(m.moist!=null?(m.moist<MOIST_LOW?'F':'H'):'H')};
 const COND=[['pig','색소',-1],['wr','주름',-1],['moist','수분',1],['ela','탄력',1]];   // -1: 낮을수록 좋음
 // 메뉴 — 이름·비회원가·회원가는 심팀장 「관리사용 메뉴얼」(드라이브 ARDAUM (공유) > 프로그램 메뉴얼, 12/9 판) 초안. 원본엔 단위가 없어 만원으로 읽음. 시간(분)은 예시.
 // 회원가를 같이 보여 주는 건 공비서 샵 페이지의 「샵 회원가」 표시에서 배움(12/9). 트러블 카밍은 12/10 심팀장 답 「정상가 12, 회원가 6만원」. 메뉴 가격은 부가세 10% 포함(12/10 심팀장 답).
@@ -441,7 +443,7 @@ function cHome(me){
   else{const dA=ageGain(first,m);
     h+='<div class="card hero"><div class="hl"><div class="lab">나의 피부 나이</div><div class="big">'+m.age.toFixed(1)+'<small>세</small></div><div class="muted">'+dlabel(m.date)+' 측정<br>측정 기기 기준</div>'+
       (ms.length>1?'<div class="cmp">첫 측정 대비 <b class="'+(dA>=0?'up':'dn')+'">'+(dA>=0?'−':'+')+Math.abs(dA).toFixed(1)+'세</b></div>':'')+'</div>'+
-      '<div class="hr"><div class="lab">나의 피부 유형</div><div class="type">'+esc(m.axes)+'</div><div class="muted">'+AX.map((a,i)=>m.axes[i]===a[0]?a[1]:a[3]).join(' · ')+'</div><div class="tname">'+esc(typeName(m.axes))+'</div><div class="tline">'+esc(typeLine(m.axes))+'</div></div>'+
+      '<div class="hr"><div class="lab">나의 피부 유형</div><div class="type">'+esc(m.axes)+'</div><div class="muted">'+AX.map((a,i)=>axName(m.axes,i)).join(' · ')+'</div><div class="tname">'+esc(typeName(m.axes))+'</div><div class="tline">'+esc(typeLine(m.axes))+'</div></div>'+
       // 12/11 명철 「피부유형 밑에 한줄설명(촉촉해보이지만 속은 건조한 …) 기재해줘, 그것도 핵심」 — 유형 한 줄 + 지금 피부 한 줄(수분값이 있을 때)
       (m.moist!=null?'<div class="hb">지금 내 피부는 <b>'+skinLine(m)+'</b></div>':'')+'</div>';}
   // 주 버튼은 하나 — 예약이 있으면 「예약 확인」, 없으면 「관리 예약하기」.
@@ -462,7 +464,7 @@ function cHome(me){
   h+='<button class="more" onclick="ui.homeAll=!ui.homeAll;render()">'+(ui.homeAll?'전체 기록 접기 ︿':'전체 기록 ›')+'</button>';
   if(!ui.homeAll)return h;
   h+='<div class="card"><div class="lab">나의 피부 유형 (성향 — 좋고 나쁨이 없어요)</div><div class="type">'+esc(m.axes)+'</div><div class="tname">'+esc(typeName(m.axes))+'</div><div class="axes">'+
-    AX.map((a,i)=>{const on=m.axes[i]===a[0];return '<div class="ax"><b>'+m.axes[i]+'</b> '+(on?a[1]:a[3])+' <span class="muted">(↔ '+(on?a[3]:a[1])+')</span></div>'}).join('')+'</div></div>';
+    AX.map((a,i)=>{const on=m.axes[i]===a[0], known=on||m.axes[i]===a[2];return '<div class="ax"><b>'+m.axes[i]+'</b> '+axName(m.axes,i)+(known?' <span class="muted">(↔ '+(on?a[3]:a[1])+')</span>':'')+'</div>'}).join('')+'</div></div>';
   h+='<div class="card"><div class="lab">지금 피부 컨디션 (관리로 달라지는 값)</div><div class="axes">'+COND.filter(c=>m[c[0]]!=null).map(c=>{
     const cur=m[c[0]], prev=p&&p[c[0]]!=null?p[c[0]]:null; let t='첫 측정';
     if(prev!=null){const diff=(cur-prev)*c[2]; t=diff>0?'<span class="up">지난번보다 좋아짐</span>':diff<0?'<span class="dn">지난번보다 내려감</span>':'유지 중'}
